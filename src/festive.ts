@@ -98,10 +98,11 @@ export function greenery(
       light(p, [x + width * (rnd() - 0.5), y + width * (rnd() - 0.5), z + width * 1.17], 0.029)
   }
 }
-export function wreath(root: T.Group) {
+export function wreath(root: T.Object3D) {
   const p = group(root, [0, 4.47, -0.99])
   greenery(p, (t) => [0.848 * Math.cos(t * 2 * pi), 0.848 * Math.sin(t * 2 * pi), 0], 100, 0.26, true)
   bow(p, [0, -0.74, 0.37], 0.74)
+  return p
 }
 export function stockings(root: T.Group) {
   const sock = new T.Shape()

@@ -43,15 +43,15 @@ Check the scene in landscape and portrait orientations.
 Confirm that the fire stays inside the arch and snow stays outside the window.
 Enable reduced motion and check that the scene stays still after a resize.
 
-## Add the main menu
+## Play Santa’s Planet Grab
 
-Put the menu inside `#menu-overlay` in [index.html](index.html).
-Use a single container with native buttons or links.
-The grid centres the container above the scene and lets pointer events reach the uncovered canvas.
-Keep the container close to the size of the menu.
-Use the `hidden` attribute on the container when the menu is closed.
+Select the planet in the wreath or the ribbon below it. You can also press Tab and then Enter.
+Use the browser’s Back button to return to the room.
+The [standalone game](public/planet-grab.html) also runs offline without the room.
 
-The scene listens for pointer movement on `#scene`.
-Moving onto the menu returns the camera to its central position.
-[src/style.css](src/style.css) defines keyboard focus outlines and the festive cursors.
-The cursor coordinates specify the click point in pixels from the top left of each image.
+[planetLauncher.ts](src/planetLauncher.ts) places a native link over the 3D wreath.
+It projects the wreath’s centre and size onto the screen as the camera moves.
+The link stays available when WebGL 2 is unavailable.
+The rest of the scene accepts pointer movement through the menu overlay.
+
+Run `node --test tests/planet-grab.test.cjs` to check the game rules and questions.

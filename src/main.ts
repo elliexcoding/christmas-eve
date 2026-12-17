@@ -6,6 +6,7 @@ import { room } from './room'
 import { landscape } from './landscape'
 import { hearth } from './hearth'
 import { tree } from './tree'
+import { planetLauncher } from './planetLauncher'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!
 if (!canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' })) {
@@ -53,6 +54,8 @@ for (const [name, build] of Object.entries(builders)) {
   const update = build(root)
   if (update) updates.push(update)
 }
+const gameLink = document.querySelector<HTMLAnchorElement>('#planet-grab')!
+const updateLauncher = planetLauncher(scene, gameLink)
 const camera = new T.PerspectiveCamera(34, 1, 0.1, 100)
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 const pointer = new T.Vector2()
@@ -71,6 +74,8 @@ function resize() {
 function render(seconds: number, x: number, y: number) {
   camera.position.set(x * 0.32, 3.6 + y * 0.17, 12)
   camera.lookAt(0, 2.4, 0)
+  camera.updateMatrixWorld()
+  updateLauncher(camera, seconds)
   for (const update of updates) update(seconds)
   renderer.render(scene, camera)
 }
@@ -105,5 +110,10 @@ window.addEventListener('resize', () => {
 })
 document.addEventListener('visibilitychange', scheduleFrame)
 motion.addEventListener('change', scheduleFrame)
+for (const event of ['pointerenter', 'pointerleave', 'focus', 'blur']) {
+  gameLink.addEventListener(event, () => {
+    if (motion.matches) scheduleFrame()
+  })
+}
 resize()
 scheduleFrame()
