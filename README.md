@@ -56,6 +56,10 @@ Enable reduced motion and check that the scene stays still after a resize.
 ## Play Santa’s Planet Grab
 
 Select the planet in the wreath or the ribbon below it. You can also press Tab and then Enter.
+Select **EN** for English or **JP** for Japanese in the top right.
+You can switch during a question. The timer continues and each answer keeps its letter.
+The browser remembers the language if it permits local storage.
+
 Choose one difficulty for all teams before starting the game.
 
 - **Beginner** is the default for children.

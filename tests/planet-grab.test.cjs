@@ -7,8 +7,8 @@ const { runInThisContext } = require('node:vm')
 // Run the same plain script used by the offline HTML game.
 const html = readFileSync(join(__dirname, '../public/planet-grab.html'), 'utf8')
 const source = html.match(/<script id="game-rules">([\s\S]*?)<\/script>/)[1]
-const { createGame, play, trivia, createDeck } = runInThisContext(
-  `(() => { ${source}\n return { createGame, play, trivia, createDeck } })()`,
+const { createGame, play, trivia, createDeck, createSpaceDeck, drawQuestion, spaceTrivia } = runInThisContext(
+  `(() => { ${source}\n return { createGame, play, trivia, createDeck, createSpaceDeck, drawQuestion, spaceTrivia } })()`,
   { filename: 'planet-grab.html' },
 )
 
@@ -141,15 +141,20 @@ test('a complete game can also end with every team passing', () => {
 
 test('setup offers three distinct levels with no repeated prompts', () => {
   assert.deepEqual(Object.keys(trivia), ['Beginner', 'Medium', 'Hard'])
-  const prompts = new Set()
+  const prompts = { en: new Set(), ja: new Set() }
   for (const levels of Object.values(trivia)) {
-    for (const [prompt, ...options] of Object.values(levels).flat()) {
-      const key = prompt.trim().toLowerCase()
-      assert.ok(key && !prompts.has(key), prompt)
-      prompts.add(key)
-      assert.equal(options.length, 3, prompt)
-      assert.equal(new Set(options).size, 3, prompt)
-      assert.ok(options.every((option) => option.trim()), prompt)
+    for (const question of Object.values(levels).flat()) {
+      assert.ok(question.en && question.ja)
+      assert.match(question.ja[0], /[ぁ-んァ-ヶ一-龠]/u, question.en[0])
+      for (const language of ['en', 'ja']) {
+        const [prompt, ...options] = question[language]
+        const key = prompt.trim().toLowerCase()
+        assert.ok(key && !prompts[language].has(key), prompt)
+        prompts[language].add(key)
+        assert.equal(options.length, 3, prompt)
+        assert.equal(new Set(options).size, 3, prompt)
+        assert.ok(options.every((option) => option.trim()), prompt)
+      }
     }
   }
   for (const invalid of ['', 'Easy', undefined, 'constructor']) {
@@ -174,3 +179,40 @@ for (const difficulty of ['Beginner', 'Medium', 'Hard']) {
     }
   })
 }
+
+for (const difficulty of Object.keys(trivia)) {
+  test(`${difficulty} has enough bilingual space cards for every Japanese turn`, () => {
+    const deck = createDeck(difficulty)
+    const space = createSpaceDeck(difficulty)
+    const seen = { en: new Set(), ja: new Set() }
+    for (const cost of [1, 2, 3, 6]) {
+      const astronomy = [
+        ...trivia[difficulty][cost].filter((card) => card.space),
+        ...spaceTrivia[difficulty][cost],
+      ]
+      assert.deepEqual(new Set(space[cost].slice(-astronomy.length)), new Set(astronomy))
+      assert.ok(space[cost].length >= 12 * Math.floor(6 / cost))
+      while (space[cost].length) {
+        const card = drawQuestion(deck, space, cost, 'ja')
+        assert.ok(!deck[cost].includes(card))
+        for (const language of ['en', 'ja']) {
+          const [prompt, ...options] = card[language]
+          assert.ok(prompt.trim() && !seen[language].has(prompt), prompt)
+          seen[language].add(prompt)
+          assert.equal(options.length, 3)
+          assert.equal(new Set(options).size, 3, prompt)
+          assert.ok(options.every((option) => option.trim()))
+        }
+      }
+    }
+  })
+}
+
+test('a shared space question drawn in English cannot repeat in Japanese', () => {
+  const deck = createDeck('Beginner')
+  const space = createSpaceDeck('Beginner')
+  const shared = deck[1].find((card) => card.space)
+  assert.ok(space[1].includes(shared))
+  while (drawQuestion(deck, space, 1, 'en') !== shared) assert.ok(deck[1].length)
+  assert.ok(!space[1].includes(shared))
+})

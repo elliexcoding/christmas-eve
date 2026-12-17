@@ -1008,6 +1008,60 @@ dialog p {
   }
 }
 
+nav .languages {
+  display: flex;
+  align-items: stretch;
+  padding: 3px;
+  border: 2px solid #a9b6ff80;
+  border-radius: 100px;
+  background: #25245e;
+  box-shadow: 0 4px 0 #0d0e3b66;
+  font-size: clamp(15px, 1.25vw, 22px);
+}
+.languages button {
+  height: auto;
+  aspect-ratio: auto;
+  width: 2.6em;
+  border: none;
+  border-radius: 100px;
+  background: transparent;
+  box-shadow: none;
+  font-weight: 900;
+}
+.languages [aria-pressed='true'] {
+  background: linear-gradient(#ffe67e, #ffbd32);
+  color: var(--ink);
+}
+:lang(ja) .question h2 {
+  line-height: 1.32;
+  letter-spacing: normal;
+  font-size: clamp(23px, min(5vw, 4.7vh), 52px);
+}
+:lang(ja) .choice {
+  line-height: 1.35;
+  font-size: clamp(18px, min(4.5vw, 3.4vh), 38px);
+}
+@media (max-width: 520px) {
+  nav .menu {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  nav .menu span {
+    display: none;
+  }
+  nav {
+    gap: 5px;
+  }
+  .languages button {
+    width: 2.35em;
+  }
+}
+@media (max-width: 980px) {
+  .setup {
+    padding-top: 56px;
+  }
+}
 </style>
 </head>
 <body>
@@ -1104,812 +1158,1996 @@ function createDeck(difficulty) {
   return Object.fromEntries(Object.entries(trivia[difficulty]).map(([cost, rows]) => [cost, shuffle(rows)]))
 }
 
-// Each difficulty has separate questions for each planet cost. The correct option comes first.
-const trivia = {
+// The same card may be in both decks. Remove it from both when it is played.
+function drawQuestion(deck, spaceDeck, cost, language) {
+  const [active, other] = language === 'ja' ? [spaceDeck, deck] : [deck, spaceDeck]
+  const card = active[cost].pop()
+  const index = other[cost].indexOf(card)
+  if (index !== -1) other[cost].splice(index, 1)
+  return card
+}
+
+function createSpaceDeck(difficulty) {
+  const groups = trivia[difficulty]
+  return Object.fromEntries(
+    Object.entries(groups).map(([cost, rows]) => {
+      const cards = [...rows.filter((row) => row.space), ...spaceTrivia[difficulty][cost]]
+      // Use the astronomy cards first. Long games can spend all 72 points at a single price.
+      const required = 12 * Math.floor(6 / Number(cost))
+      const reserve = Array.from({ length: required - cards.length }, (_, i) =>
+        spaceMission(difficulty, Number(cost), i),
+      )
+      return [cost, [...shuffle(reserve), ...shuffle(cards)]]
+    }),
+  )
+}
+
+// Different prices use separate number ranges so a mission cannot recur at another price.
+function spaceMission(difficulty, cost, index) {
+  const n = 3 + Math.floor(index / 3) + { 1: 0, 2: 24, 3: 36, 6: 44 }[cost]
+  const type = index % 3
+  function problem(en, ja, result) {
+    const direction = n % 2 ? 1 : -1
+    const options = [result, result + direction, result + (n % 3 ? 2 * direction : -direction)].map(String)
+    return { en: [en, ...options], ja: [ja, ...options] }
+  }
+  if (difficulty === 'Beginner') {
+    if (type === 0)
+      return problem(
+        `You spot ${n} stars, then ${cost + 2} more. How many in all?`,
+        `星を${n}個見つけたよ。あと${cost + 2}個見つけたら、全部で何個？`,
+        n + cost + 2,
+      )
+    if (type === 1)
+      return problem(
+        `Two astronauts each pick up ${n} Moon rocks. How many in total?`,
+        `宇宙飛行士が2人、月の石を${n}個ずつ拾ったよ。全部で何個？`,
+        n * 2,
+      )
+    return problem(
+      `A rocket countdown starts at ${n + 5}. What number comes 5 seconds later?`,
+      `ロケット発射まであと${n + 5}秒。5秒たつと、あと何秒？`,
+      n,
+    )
+  }
+  if (difficulty === 'Medium') {
+    if (type === 0)
+      return problem(
+        `A probe is ${n} light-minutes away. How many minutes for a radio signal to go there and back?`,
+        `${n}光分先の探査機まで、電波が往復するのに何分かかる？`,
+        n * 2,
+      )
+    if (type === 1)
+      return problem(
+        `A satellite orbits every 90 minutes. How many orbits in ${n * 3} hours?`,
+        `90分で地球を1周する人工衛星は、${n * 3}時間で何周する？`,
+        n * 2,
+      )
+    return problem(
+      `A rover travels ${n * 3} metres in 3 minutes. How far in 5 minutes at that speed, in metres?`,
+      `火星探査車が3分で${n * 3}メートル進む。同じ速さで5分間に何メートル進む？`,
+      n * 5,
+    )
+  }
+  if (type === 0)
+    return problem(
+      `At twice the distance, what stellar flux remains from ${4 * n} W/m², in W/m²?`,
+      `恒星から受ける放射束密度が${4 * n} W/m²の地点から、距離を2倍にすると何W/m²になる？`,
+      n,
+    )
+  if (type === 1)
+    return problem(
+      `A planet has Earth's mass and a radius 1/${n} of Earth's. How many times Earth's surface gravity?`,
+      `地球と同じ質量で半径が地球の${n}分の1の天体。表面重力は地球の何倍？`,
+      n * n,
+    )
+  return problem(
+    `A star has a parallax of ${n} milliarcseconds. What is its distance in parsecs, rounded to the nearest integer?`,
+    `年周視差が${n}ミリ秒角の恒星までの距離は何パーセク？小数第1位を四捨五入しよう。`,
+    Math.round(1000 / n),
+  )
+}
+
+const spaceTrivia = {
   Beginner: {
     1: [
-      ['Which animals pull Santa’s sleigh?', 'Reindeer', 'Penguins', 'Polar bears'],
-      ['What do you usually hang by the fireplace for Santa?', 'A stocking', 'A swimsuit', 'A sun hat'],
-      ['Which month has Christmas Day?', 'December', 'July', 'February'],
-      ['Where does Santa live in Christmas stories?', 'The North Pole', 'The Moon', 'The jungle'],
-      ['Which vegetable often makes a snowman’s nose?', 'Carrot', 'Pea', 'Cabbage'],
-      ['What colour is Rudolph’s glowing nose?', 'Red', 'Blue', 'Green'],
-      ['What can you pull at Christmas to get a paper hat?', 'A cracker', 'A sleigh', 'A candle'],
-      ['What do elves make in Santa’s workshop?', 'Toys', 'Rainbows', 'Thunder'],
-      ['What is a candy cane shaped like?', 'A hook', 'A ball', 'A cube'],
-      ['Which tree has needles instead of flat leaves?', 'Fir', 'Apple', 'Oak'],
-      ['What do you tie into a bow on a present?', 'Ribbon', 'Snow', 'Pebbles'],
-      ['What do we call the day before Christmas Day?', 'Christmas Eve', 'Boxing Day', 'New Year’s Eve'],
-      ['What jingles on Santa’s sleigh?', 'Bells', 'Pillows', 'Boots'],
-      ['Which bird is famous for its red breast?', 'Robin', 'Crow', 'Swan'],
-      ['What happens to a snowball in a warm room?', 'It melts', 'It bounces', 'It grows'],
-      ['Which of these is a Christmas song?', 'Silent Night', 'Old MacDonald', 'Three Blind Mice'],
-      ['Which animal has a very long neck?', 'Giraffe', 'Pig', 'Hedgehog'],
-      ['Which animal carries its home on its back?', 'Snail', 'Cat', 'Cow'],
-      ['What do honeybees make from nectar?', 'Honey', 'Cheese', 'Milk'],
-      ['What is a baby dog called?', 'Puppy', 'Kitten', 'Calf'],
-      ['Which animal has black and white stripes?', 'Zebra', 'Lion', 'Camel'],
-      ['Which bird can swim but cannot fly?', 'Penguin', 'Eagle', 'Sparrow'],
-      ['What can a caterpillar turn into?', 'Butterfly', 'Spider', 'Snail'],
-      ['Which of these animals has a trunk?', 'Elephant', 'Mouse', 'Otter'],
-      ['Which animal says ‘moo’?', 'Cow', 'Goat', 'Horse'],
-      ['Which animal builds a dam with branches?', 'Beaver', 'Rabbit', 'Parrot'],
-      ['Which animal has a pouch for its joey?', 'Kangaroo', 'Tiger', 'Fox'],
-      ['How many legs does a spider have?', '8', '6', '4'],
-      ['Which of these is a fish?', 'Shark', 'Dolphin', 'Whale'],
-      ['Where do polar bears live in the wild?', 'The Arctic', 'The Sahara', 'The rainforest'],
-      ['What do we call a baby duck?', 'Duckling', 'Gosling', 'Lamb'],
-      ['What planet do we live on?', 'Earth', 'Saturn', 'Venus'],
-      ['What lights up our daytime sky?', 'The Sun', 'A torch', 'A comet'],
-      ['What do astronauts wear on a spacewalk?', 'A spacesuit', 'Pyjamas', 'A tracksuit'],
-      ['Which vehicle can blast off into space?', 'A rocket', 'A bicycle', 'A canoe'],
-      ['Which planet is called the Red Planet?', 'Mars', 'Earth', 'Neptune'],
-      ['What is Earth’s natural satellite?', 'The Moon', 'The Sun', 'Mars'],
-      ['What helps you see distant stars up close?', 'A telescope', 'A microscope', 'A mirror'],
-      ['What shape does a full Moon look like?', 'A circle', 'A square', 'A triangle'],
-      ['What is 3 plus 4?', '7', '6', '8'],
-      ['How many wheels do two bicycles have in total?', '4', '3', '6'],
-      ['You have 5 biscuits and eat 2. How many remain?', '3', '2', '7'],
-      ['How many sides does a triangle have?', '3', '4', '5'],
-      ['How many socks make five pairs?', '10', '8', '12'],
-      ['Which number comes just after 19?', '20', '18', '21'],
-      ['What is double 5?', '10', '15', '25'],
-      ['How many eggs are in a dozen?', '12', '10', '6'],
-      ['Which of these numbers is smallest?', '2', '9', '5'],
-      ['Two elves get 3 hats each. How many hats is that?', '6', '5', '8'],
-      ['Which shape has four equal sides and four right angles?', 'Square', 'Circle', 'Triangle'],
-      ['How many minutes are in an hour?', '60', '30', '100'],
-      ['What is half of 8?', '4', '2', '6'],
-      ['Count in twos. What comes after 8?', '10', '9', '12'],
-      ['What fits into a door lock?', 'A key', 'A sock', 'A spoon'],
-      ['Which of these fruits has a yellow peel?', 'Banana', 'Blueberry', 'Strawberry'],
-      ['What colour do you get by mixing blue and yellow paint?', 'Green', 'Purple', 'Orange'],
-      ['Which day comes after Friday?', 'Saturday', 'Thursday', 'Sunday'],
-      ['How many days are in a week?', '7', '5', '10'],
-      ['Which of these tells you the time?', 'A clock', 'A ruler', 'A compass'],
-      ['What does water become when it freezes?', 'Ice', 'Steam', 'Sand'],
-      ['Which instrument has black and white keys?', 'Piano', 'Trumpet', 'Drum'],
-      ['What do you wear on your hands to keep them warm?', 'Gloves', 'Shoes', 'Earmuffs'],
-      ['Which meal usually starts the day?', 'Breakfast', 'Lunch', 'Supper'],
-      ['Which of these has a front and back cover?', 'A book', 'A spoon', 'A balloon'],
-      ['Which sport uses a bat, a ball and wickets?', 'Cricket', 'Swimming', 'Cycling'],
-      ['How many colours are usually named in a rainbow?', '7', '3', '12'],
-      ['Which direction is opposite to north?', 'South', 'East', 'West'],
-      ['Which of these grows underground?', 'A potato', 'A plum', 'A grape'],
-      ['What is the opposite of ‘empty’?', 'Full', 'Tall', 'Wide'],
-      ['What do you use to sweep the floor?', 'A broom', 'A kettle', 'A comb'],
-      ['Which month starts the year?', 'January', 'March', 'November'],
-      ['Which word rhymes with ‘snow’?', 'Glow', 'New', 'Shoe'],
-      ['What do you open to keep the rain off your head?', 'An umbrella', 'A purse', 'A drawer'],
-      ['Which of these animals can fly?', 'Bat', 'Badger', 'Bear'],
     ],
     2: [
-      ['How many points does a typical snowflake have?', '6', '5', '8'],
-      ['Which date is Boxing Day in the UK?', '26 December', '24 December', '31 December'],
-      ['In ‘Jingle Bells’, how many horses pull the sleigh?', '1', '2', '4'],
-      ['Which bird sits in a pear tree in a Christmas song?', 'Partridge', 'Peacock', 'Parrot'],
-      ['Which Christmas plant has prickly leaves and red berries?', 'Holly', 'Mistletoe', 'Ivy'],
-      ['Which word means a traditional Christmas song?', 'Carol', 'Novel', 'Sonnet'],
-      ['What do people traditionally do under mistletoe?', 'Kiss', 'Clap', 'Whistle'],
-      ['What does a nutcracker help you open?', 'A walnut', 'A letter', 'A window'],
-      ['Which is the largest planet in our Solar System?', 'Jupiter', 'Earth', 'Mars'],
-      ['Which of these planets is closest to the Sun?', 'Mercury', 'Venus', 'Earth'],
-      ['How many planets orbit the Sun in our Solar System?', '8', '9', '12'],
-      ['What is the name of our galaxy?', 'The Milky Way', 'Andromeda', 'The Whirlpool'],
-      ['How long does Earth take to travel around the Sun?', 'One year', 'One day', 'One month'],
-      ['Which gas do we need from the air to breathe?', 'Oxygen', 'Helium', 'Hydrogen'],
-      ['What makes ocean water taste salty?', 'Dissolved salts', 'Seaweed', 'Sand'],
-      ['Which animal feeds its young with milk?', 'A whale', 'A shark', 'A trout'],
-      ['What do we call a group of lions?', 'A pride', 'A shoal', 'A flock'],
-      ['How many arms does an octopus have?', '8', '6', '10'],
-      ['Which animal is the fastest runner on land?', 'Cheetah', 'Lion', 'Horse'],
-      ['What is a young frog called before it grows legs?', 'Tadpole', 'Duckling', 'Gosling'],
-      ['Which bird is the tallest in the world?', 'Ostrich', 'Emu', 'Flamingo'],
-      ['Where is the Eiffel Tower?', 'Paris', 'Rome', 'Madrid'],
-      ['Which is Earth’s largest ocean?', 'Pacific', 'Atlantic', 'Indian'],
-      ['Which country has a maple leaf on its flag?', 'Canada', 'Japan', 'France'],
-      ['Which is the largest of these units of length?', 'Kilometre', 'Metre', 'Centimetre'],
-      ['How many letters are in the English alphabet?', '26', '24', '28'],
-      ['How many days does February have in a leap year?', '29', '28', '30'],
-      ['Which of these instruments has strings?', 'Violin', 'Trumpet', 'Flute'],
-      ['Which sport uses a shuttlecock?', 'Badminton', 'Tennis', 'Squash'],
-      ['Which number is odd?', '17', '12', '24'],
-      ['What is a quarter of 20?', '5', '4', '10'],
-      ['Santa has 4 sacks with 6 gifts each. How many gifts?', '24', '20', '28'],
-      ['How many minutes are in an hour and a half?', '90', '75', '120'],
-      ['A sleigh leaves at 3 pm. What time is it 45 minutes later?', '3.45 pm', '4.15 pm', '3.30 pm'],
-      ['Which shape has six sides?', 'Hexagon', 'Pentagon', 'Octagon'],
-      ['How many baubles remain if 9 of 21 break?', '12', '11', '13'],
-      ['What is 7 times 8?', '56', '48', '64'],
-      ['Which number is missing from 3, 6, 9, __, 15?', '12', '11', '13'],
     ],
     3: [
-      ['Santa has 18 carrots for 3 reindeer. How many each?', '6', '5', '9'],
-      ['What do you call a shape with eight sides?', 'Octagon', 'Pentagon', 'Hexagon'],
-      ['Which planet lies between Mercury and Earth?', 'Venus', 'Mars', 'Saturn'],
-      ['How many pairs of boots do four reindeer need for all their feet?', '8', '4', '16'],
-      ['A clock shows half past six. Where is the long hand?', 'On the 6', 'On the 12', 'On the 3'],
-      ['Which planet has the most famous rings?', 'Saturn', 'Earth', 'Mars'],
-      ['Which of these is a star?', 'The Sun', 'The Moon', 'Venus'],
-      ['Which season comes after autumn?', 'Winter', 'Spring', 'Summer'],
-      ['What day comes two days after Christmas Eve?', 'Boxing Day', 'Christmas Day', 'New Year’s Day'],
-      ['An elf spends 35p from £1. How much is left?', '65p', '75p', '55p'],
-      ['If a penguin faces north and turns right, which way does it face?', 'East', 'West', 'South'],
-      ['What do we call the centre of a spinning wheel?', 'Hub', 'Rim', 'Tyre'],
-      ['Which country is shaped like a boot?', 'Italy', 'Spain', 'Japan'],
-      ['Which tiny bird can fly backwards?', 'Hummingbird', 'Robin', 'Sparrow'],
-      ['Which word is spelt the same backwards?', 'Level', 'Bells', 'Sleigh'],
-      ['How many hours are in two whole days?', '48', '36', '24'],
-      ['How many legs do two insects have altogether?', '12', '8', '16'],
-      ['What are tiny drops of water in the air near the ground called?', 'Mist', 'Smoke', 'Dust'],
-      ['Which of these can a magnet pick up?', 'An iron nail', 'A glass bead', 'A wooden spoon'],
-      ['Which is the smallest amount of time?', '90 seconds', '2 minutes', 'Half an hour'],
-      ['A scarf repeats red, blue, green. What colour is stripe 5?', 'Blue', 'Green', 'Red'],
-      ['Which of these is the plural of mouse?', 'Mice', 'Meese', 'Mouse'],
-      ['What do plants take in from sunlight?', 'Energy', 'Water', 'Soil'],
-      ['What is one third of 15 stars?', '5 stars', '3 stars', '6 stars'],
     ],
     6: [
-      ['Which word can follow snow and come before room?', 'Ball', 'Man', 'Flake'],
-      ['Four elves make two toys each. Santa takes three. How many remain?', '5', '6', '11'],
-      ['How many wheels do two bicycles and one tricycle have?', '7', '8', '6'],
-      ['A sleigh flies for 30 minutes from 8.45. When does it land?', '9.15', '9.30', '9.45'],
-      ['How many gloves does Santa need for three pairs plus one spare?', '7', '4', '8'],
-      ['Santa is taller than Pip but shorter than Dot. Who is tallest?', 'Dot', 'Pip', 'Santa'],
-      ['If December starts on Monday, which day is 8 December?', 'Monday', 'Tuesday', 'Sunday'],
-      ['A red hat costs 20p more than a 50p scarf. What do both cost?', '£1.20', '70p', '£1.00'],
-      ['What is half of half a pizza?', 'A quarter', 'A third', 'An eighth'],
-      ['Pip is third in a line of eight elves. How many stand behind Pip?', '5', '6', '4'],
-      ['A train has five carriages. Which one is exactly in the middle?', 'Third', 'Second', 'Fourth'],
-      ['You need 10 bells. Packs hold 4 bells. How many packs must you buy?', '3', '2', '4'],
+      {
+        en: ["What makes the Moon look bright at night?", "Sunlight bouncing off it", "A giant lamp inside", "Light from street lamps"],
+        ja: ["夜に月が明るく見えるのはなぜ？", "太陽の光を反射するから", "中に大きな電球があるから", "街灯の光が当たるから"],
+      },
+      {
+        en: ["Which planet comes next after Mars as you travel away from the Sun?", "Jupiter", "Saturn", "Venus"],
+        ja: ["太陽から遠ざかる順に、火星の次に来る惑星は？", "木星", "土星", "金星"],
+      },
     ],
   },
   Medium: {
     1: [
-      ['Which force keeps a satellite in orbit around Earth?', 'Gravity', 'Friction', 'Magnetism'],
-      ['Which planet lies between Earth and Jupiter in order from the Sun?', 'Mars', 'Venus', 'Saturn'],
-      ['What does a light-year measure?', 'Distance', 'Time', 'Brightness'],
-      ['Which planet completes an orbit of the Sun the fastest?', 'Mercury', 'Venus', 'Earth'],
-      ['Which planet has a giant storm called the Great Red Spot?', 'Jupiter', 'Neptune', 'Saturn'],
-      ['A space rock reaches the ground. What is it now called?', 'A meteorite', 'A meteor', 'A meteoroid'],
-      ['What do we call the path of a planet around a star?', 'An orbit', 'An axis', 'A phase'],
-      ['What causes most of the tides on Earth?', 'The Moon’s gravity', 'Earth’s magnetism', 'The wind'],
-      [
-        'Which feature of Earth is the main cause of our seasons?',
-        'Its tilted axis',
-        'Its changing speed',
-        'Its magnetic poles',
-      ],
-      ['Which of these is a dwarf planet?', 'Pluto', 'Uranus', 'Neptune'],
-      ['What lies between the Sun and Earth during a total solar eclipse?', 'The Moon', 'Mars', 'Venus'],
-      [
-        'How far does light travel in 2 seconds at 300,000 km per second?',
-        '600,000 km',
-        '150,000 km',
-        '900,000 km',
-      ],
-      ['Who wrote ‘A Christmas Carol’?', 'Charles Dickens', 'Jane Austen', 'William Shakespeare'],
-      ['What is Scrooge’s first name in ‘A Christmas Carol’?', 'Ebenezer', 'Edmund', 'Ezekiel'],
-      ['Which word means ‘Christmas’ in the French greeting ‘Joyeux Noël’?', 'Noël', 'Joyeux', 'Hiver'],
-      ['Which language is the Christmas greeting ‘Feliz Navidad’ in?', 'Spanish', 'French', 'Italian'],
-      ['Santa lands in Sydney on Christmas Day. Which season is it?', 'Summer', 'Winter', 'Spring'],
-      ['A carol is in 3/4 time. How many crotchet beats are in a bar?', '3', '4', '6'],
-      ['Which group of instruments includes the trombone?', 'Brass', 'Woodwind', 'Percussion'],
-      ['In music, what does a crescendo tell the choir to do?', 'Get louder', 'Get faster', 'Get quieter'],
-      ['Which artist painted ‘The Starry Night’?', 'Vincent van Gogh', 'Claude Monet', 'Pablo Picasso'],
-      [
-        'In a play, what is a long speech by one character called?',
-        'A monologue',
-        'A dialogue',
-        'A prologue',
-      ],
-      [
-        'Which play features two families called Montague and Capulet?',
-        'Romeo and Juliet',
-        'Macbeth',
-        'Hamlet',
-      ],
-      ['What type of poem traditionally has 14 lines?', 'A sonnet', 'A ballad', 'A limerick'],
-      ['Which city is the capital of Australia?', 'Canberra', 'Sydney', 'Melbourne'],
-      ['Which currency would an elf use in Tokyo?', 'Yen', 'Won', 'Yuan'],
-      ['Which language do most people in Brazil speak?', 'Portuguese', 'Spanish', 'French'],
-      ['Which mountain range separates Spain from France?', 'The Pyrenees', 'The Alps', 'The Andes'],
-      [
-        'Which line of latitude divides Earth into north and south?',
-        'The Equator',
-        'The Arctic Circle',
-        'The Tropic of Cancer',
-      ],
-      ['What is the latitude of the North Pole?', '90° N', '180° N', '0°'],
-      ['Which river runs through Paris?', 'The Seine', 'The Rhine', 'The Danube'],
-      ['A map scale is 1 cm to 5 km. What distance does 3.5 cm show?', '17.5 km', '15.5 km', '12.5 km'],
-      ['What is molten rock called while it is still underground?', 'Magma', 'Lava', 'Ash'],
-      [
-        'Which layer of Earth lies directly below the crust?',
-        'The mantle',
-        'The inner core',
-        'The outer core',
-      ],
-      ['Which civilisation built the Colosseum?', 'The Romans', 'The ancient Greeks', 'The Egyptians'],
-      ['Which century includes the year 1843?', '19th century', '18th century', '20th century'],
-      ['At dawn it is −7°C. The temperature rises by 12°C. What is it now?', '5°C', '−5°C', '19°C'],
-      ['Which of these numbers is prime?', '37', '39', '51'],
-      ['A game costs £24. A voucher saves £6. What percentage is that?', '25%', '20%', '30%'],
-      ['An elf solves 3x + 2 = 17. What is x?', '5', '6', '7'],
-      ['Which angle is obtuse?', '120°', '80°', '220°'],
-      ['What is the longest side of a right-angled triangle called?', 'Hypotenuse', 'Diagonal', 'Diameter'],
-      ['What is the square root of 144?', '12', '14', '72'],
-      ['Which fraction is equal to 0.375?', '3/8', '3/5', '3/4'],
-      ['A circular wreath has a diameter of 54 cm. What is its radius?', '27 cm', '108 cm', '81 cm'],
-      ['Which expression means five more than twice the number of gifts, g?', '2g + 5', '5g + 2', '2(g + 5)'],
-      ['What is the mean of these four scores — 4, 6, 9 and 13?', '8', '7', '9'],
-      ['What is the chance of rolling above 4 on a fair six-sided die?', '1/3', '1/2', '1/6'],
-      ['What device is used in ‘The snow sparkled like diamonds’?', 'Simile', 'Metaphor', 'Alliteration'],
-      [
-        '‘The moon winked at Santa’ is an example of which device?',
-        'Personification',
-        'Alliteration',
-        'Rhyme',
-      ],
-      ['Which word is the adverb in ‘The sleigh landed gently’?', 'Gently', 'Landed', 'Sleigh'],
-      ['Which word is a conjunction in ‘We sang because it snowed’?', 'Because', 'Sang', 'Snowed'],
-      ['Which pair of words are homophones?', 'Sleigh and slay', 'Snow and glow', 'Star and start'],
-      ['Which spelling is correct?', 'Necessary', 'Neccessary', 'Necesary'],
-      ['Which of these words is a palindrome?', 'Radar', 'Radial', 'Reader'],
-      ['Which phrase uses alliteration?', 'Six silver sleighs', 'Ice like glass', 'Bright as day'],
-      ['Which computer part runs the main program instructions?', 'CPU', 'SSD', 'RAM'],
-      ['How many bits make one byte on a modern computer?', '8', '4', '16'],
-      ['Which file extension usually identifies a sound recording?', 'MP3', 'JPG', 'PNG'],
-      ['Which of these could be a binary number?', '10110', '10012', '11020'],
-      ['Which gas makes up most of Earth’s atmosphere?', 'Nitrogen', 'Oxygen', 'Carbon dioxide'],
-      ['What is the chemical symbol for gold on Santa’s belt?', 'Au', 'Ag', 'Al'],
-      ['Which gas do green plants take in for photosynthesis?', 'Carbon dioxide', 'Oxygen', 'Hydrogen'],
-      ['Which pigment makes holly leaves green?', 'Chlorophyll', 'Melanin', 'Haemoglobin'],
-      ['Which blood cells carry oxygen round the body?', 'Red blood cells', 'White blood cells', 'Platelets'],
-      ['Which organs filter waste from the blood to produce urine?', 'Kidneys', 'Lungs', 'Intestines'],
-      ['Which particles in an atom carry a negative charge?', 'Electrons', 'Protons', 'Neutrons'],
-      ['Which of these has a pH below 7?', 'Lemon juice', 'Pure water at 25°C', 'Soapy water'],
-      ['What is the unit of electric current?', 'Ampere', 'Volt', 'Watt'],
-      [
-        'When ice changes straight into water vapour, what is it called?',
-        'Sublimation',
-        'Condensation',
-        'Melting',
-      ],
-      ['Which force slows a sled as it slides across rough snow?', 'Friction', 'Upthrust', 'Tension'],
-      [
-        'What type of energy does a moving sleigh have due to its speed?',
-        'Kinetic energy',
-        'Chemical energy',
-        'Elastic energy',
-      ],
     ],
     2: [
-      [
-        'What type of galaxy is the Milky Way?',
-        'A spiral galaxy',
-        'An elliptical galaxy',
-        'An irregular galaxy',
-      ],
-      [
-        'Why is there no sound between two spacewalkers in a vacuum?',
-        'No medium for sound',
-        'Too little gravity',
-        'Too much sunlight',
-      ],
-      [
-        'The asteroid belt lies mainly between the orbits of which planets?',
-        'Mars and Jupiter',
-        'Earth and Mars',
-        'Jupiter and Saturn',
-      ],
-      ['Which planet is hotter on average at its surface than Mercury?', 'Venus', 'Earth', 'Mars'],
-      ['A planet rotates once in 12 hours. How far does it turn in one hour?', '30°', '15°', '45°'],
-      [
-        'What is happening to the lit part we see as the Moon waxes?',
-        'It is growing',
-        'It is shrinking',
-        'It is unchanged',
-      ],
-      ['Which composer wrote the music for ‘The Nutcracker’?', 'Tchaikovsky', 'Mozart', 'Chopin'],
-      [
-        'In ‘A Christmas Carol’, whose ghost warns Scrooge of three spirits?',
-        'Jacob Marley',
-        'Bob Cratchit',
-        'Tiny Tim',
-      ],
-      [
-        'What marks the day with the fewest hours of daylight each year?',
-        'Winter solstice',
-        'Autumn equinox',
-        'Summer solstice',
-      ],
-      ['Which Latin number gave December its name?', 'Ten', 'Twelve', 'Nine'],
-      ['An elf plays a note at 440 Hz. What frequency is one octave higher?', '880 Hz', '660 Hz', '220 Hz'],
-      ['In music, what does the direction ‘piano’ mean?', 'Play softly', 'Play quickly', 'Play smoothly'],
-      ['A sled covers 450 m in 30 seconds. What is its average speed?', '15 m/s', '12 m/s', '18 m/s'],
-      ['Which number is both a square and a cube?', '64', '36', '81'],
-      ['Which equation has the solution x = −3?', '2x + 7 = 1', '3x − 1 = 8', '4x + 3 = 15'],
-      ['A triangular flag has angles of 42° and 63°. Find its third angle.', '75°', '85°', '105°'],
-      ['Red and green lights are in a 2 to 3 ratio. How many of 40 are red?', '16', '24', '20'],
-      ['How many different orders can three distinct baubles hang in a row?', '6', '9', '3'],
-      ['A £60 gift rises in price by £12. What is the percentage increase?', '20%', '12%', '25%'],
-      ['What is the area of a triangular sail 8 m wide and 5 m high?', '20 m²', '40 m²', '13 m²'],
-      ['How many edges does a triangular prism have?', '9', '6', '12'],
-      ['If x = −4, what is x² + 2x?', '8', '24', '−24'],
-      ['What is the median of 4, 13, 7, 10 and 2?', '7', '4', '10'],
-      ['An elf writes 110 in binary. What is its value in decimal?', '6', '5', '7'],
-      ['Which blood vessels normally carry blood away from the heart?', 'Arteries', 'Veins', 'Capillaries'],
-      ['Which part of a human cell contains most of its DNA?', 'Nucleus', 'Ribosome', 'Cell membrane'],
-      [
-        'Which compound has one carbon atom and two oxygen atoms?',
-        'Carbon dioxide',
-        'Carbon monoxide',
-        'Calcium oxide',
-      ],
-      [
-        'What does a catalyst reduce to speed up a reaction?',
-        'Activation energy',
-        'Mass of the products',
-        'Number of atoms',
-      ],
-      ['Which process transfers heat through the vacuum of space?', 'Radiation', 'Convection', 'Conduction'],
-      ['Why does a straw look bent as it enters a glass of water?', 'Refraction', 'Reflection', 'Absorption'],
-      [
-        'Which term describes lines running from pole to pole on a globe?',
-        'Meridians',
-        'Parallels',
-        'Contours',
-      ],
-      ['Which of these rivers flows into the Mediterranean Sea?', 'The Nile', 'The Amazon', 'The Thames'],
-      [
-        'Which mountain range runs along the western edge of South America?',
-        'The Andes',
-        'The Rockies',
-        'The Alps',
-      ],
-      ['Who is king of the fairies in ‘A Midsummer Night’s Dream’?', 'Oberon', 'Puck', 'Lysander'],
-      [
-        'Which sentence uses the passive voice?',
-        'The gift was wrapped',
-        'I wrapped the gift',
-        'The elf is wrapping',
-      ],
-      ['Which term means an exaggerated statement for effect?', 'Hyperbole', 'Irony', 'Analogy'],
     ],
     3: [
-      [
-        'Light travels at 300,000 km/s. How far does it go in 8 minutes?',
-        '144 million km',
-        '24 million km',
-        '480 million km',
-      ],
-      [
-        'A lunar eclipse can only occur during which phase of the Moon?',
-        'Full Moon',
-        'New Moon',
-        'First quarter',
-      ],
-      ['What powers the Sun’s core?', 'Nuclear fusion', 'Nuclear fission', 'Combustion'],
-      ['Which planet’s axis is tilted so far that it spins on its side?', 'Uranus', 'Saturn', 'Mars'],
-      [
-        'Which particles do you count to find an element’s atomic number?',
-        'Protons',
-        'Neutrons',
-        'Electrons',
-      ],
-      ['Which formula represents sodium chloride in road salt?', 'NaCl', 'HCl', 'KOH'],
-      [
-        'In a series circuit, which quantity is equal through every lamp?',
-        'Current',
-        'Voltage',
-        'Resistance',
-      ],
-      ['A 12 V battery powers a 4 Ω lamp. What current passes through it?', '3 A', '48 A', '0.33 A'],
-      ['A 4 kg sleigh accelerates at 3 m/s². What is the net force?', '12 N', '7 N', '1.33 N'],
-      ['Which part of the eye adjusts the size of the pupil?', 'Iris', 'Cornea', 'Retina'],
-      ['Which plant vessels carry water up a Christmas tree?', 'Xylem', 'Phloem', 'Stomata'],
-      ['Which organ produces the hormone insulin?', 'Pancreas', 'Liver', 'Thyroid'],
-      [
-        'Which type of cell division makes identical copies for growth?',
-        'Mitosis',
-        'Meiosis',
-        'Fertilisation',
-      ],
-      [
-        'Which figure of speech pairs opposites, as in ‘deafening silence’?',
-        'Oxymoron',
-        'Onomatopoeia',
-        'Euphemism',
-      ],
-      ['Which word means a story that represents a deeper message?', 'Allegory', 'Monologue', 'Biography'],
-      ['What is the slope of the line through (2, 3) and (4, 9)?', '3', '2', '6'],
-      ['What is the sum of the interior angles of a hexagon?', '720°', '540°', '900°'],
-      ['The area of a square gift tag is 81 cm². What is its perimeter?', '36 cm', '18 cm', '27 cm'],
-      ['What is the probability of two heads in two fair coin tosses?', '1/4', '1/3', '1/2'],
-      ['Which fraction is closest to 0.7?', '5/7', '2/3', '3/4'],
-      ['An elf buys a £40 toy at 15% off. How much does the elf pay?', '£34', '£36', '£25'],
-      ['A wreath has a radius of 5 cm. What is its circumference?', '10π cm', '25π cm', '5π cm'],
-      ['A rocket flies at 72 km/h. How many metres is that per second?', '20', '12', '24'],
-      ['What is the smallest integer that satisfies 3x − 2 > 10?', '5', '4', '3'],
     ],
     6: [
-      ['A £50 gift rises by 20%, then falls by 20%. What does it cost now?', '£48', '£50', '£46'],
-      ['How many different pairs can Santa make from 6 reindeer?', '15', '30', '12'],
-      ['Two fair dice roll together. What is the chance of a total of 7?', '1/6', '1/12', '1/11'],
-      [
-        'Bells ring every 12 and 18 seconds. Both ring now. When next together?',
-        'In 36 seconds',
-        'In 30 seconds',
-        'In 72 seconds',
-      ],
-      [
-        'A gift cube doubles in side length. How does the volume change?',
-        '8 times as large',
-        '6 times as large',
-        '4 times as large',
-      ],
-      [
-        'A probe is 5 light-seconds away. How long for a radar signal and echo?',
-        '10 seconds',
-        '5 seconds',
-        '25 seconds',
-      ],
-      ['Which expression equals (x + 3)(x − 3)?', 'x² − 9', 'x² + 9', 'x² − 6x + 9'],
-      [
-        'If all elves sing and no singers skate, which must be true?',
-        'No elves skate',
-        'All skaters sing',
-        'Only elves sing',
-      ],
-      ['A clock reads 3.30. What is the smaller angle between the hands?', '75°', '90°', '60°'],
-      [
-        'A star’s light shifts to longer wavelengths. What is this called?',
-        'Redshift',
-        'Blueshift',
-        'Refraction',
-      ],
-      [
-        'Why does metal feel colder than wood if both are at 0°C?',
-        'Faster heat transfer',
-        'Less thermal energy',
-        'Lower melting point',
-      ],
-      ['A sleigh flies 5 km east, then 12 km north. How far from the start?', '13 km', '17 km', '15 km'],
+      {
+        en: ["A planet spins once every 30 hours. How many degrees does it turn in 5 hours?", "60°", "72°", "90°"],
+        ja: ["30時間で1回自転する惑星は、5時間で何度回る？", "60°", "72°", "90°"],
+      },
+      {
+        en: ["A probe sends a signal from 900,000 km away. At 300,000 km/s, when does it arrive?", "After 3 seconds", "After 6 seconds", "After 9 seconds"],
+        ja: ["90万km先の探査機からの信号は、秒速30万kmで何秒後に届く？", "3秒後", "6秒後", "9秒後"],
+      },
     ],
   },
   Hard: {
     1: [
-      ['Which spice in mulled wine comes from dried flower buds?', 'Cloves', 'Cinnamon', 'Nutmeg'],
-      ['Which Italian Christmas bread traditionally comes from Milan?', 'Panettone', 'Pandoro', 'Panforte'],
-      [
-        'Which Christmas plant takes water from the branches of a host tree?',
-        'Mistletoe',
-        'Poinsettia',
-        'Holly',
-      ],
-      ['What is the surname of Scrooge’s clerk in ‘A Christmas Carol’?', 'Cratchit', 'Marley', 'Fezziwig'],
-      ['Which composer wrote the oratorio ‘Messiah’?', 'Handel', 'Haydn', 'Bach'],
-      [
-        'Which instrument gives the Sugar Plum Fairy her bell-like tune?',
-        'Celesta',
-        'Harpsichord',
-        'Bassoon',
-      ],
-      ['Which chemical element has the symbol Sn?', 'Tin', 'Silver', 'Sodium'],
-      [
-        'Which country gave the world the Christmas song ‘Silent Night’?',
-        'Austria',
-        'Germany',
-        'Switzerland',
-      ],
-      [
-        'Which festive spice comes from the seed of the same fruit as mace?',
-        'Nutmeg',
-        'Cardamom',
-        'Allspice',
-      ],
-      ['Which author wrote ‘The Snow Queen’?', 'H. C. Andersen', 'Oscar Wilde', 'Brothers Grimm'],
-      [
-        'The winter solstice in London is which event in Sydney?',
-        'Summer solstice',
-        'Autumn equinox',
-        'Spring equinox',
-      ],
-      ['A £60 tree costs £45 in the sale. What was the discount?', '25%', '15%', '33⅓%'],
-      ['Which planet takes longer to spin once than to orbit the Sun?', 'Venus', 'Mercury', 'Uranus'],
-      ['Which moon of Saturn has a thick nitrogen atmosphere?', 'Titan', 'Europa', 'Triton'],
-      ['What is the Sun’s visible surface called?', 'Photosphere', 'Chromosphere', 'Corona'],
-      ['Which constellation contains the bright star Betelgeuse?', 'Orion', 'Cygnus', 'Taurus'],
-      ['Which planet has moons called Phobos and Deimos?', 'Mars', 'Neptune', 'Uranus'],
-      ['Which force holds the Sun together against outward pressure?', 'Gravity', 'Magnetism', 'Friction'],
-      ['Which of these planets has no natural moons?', 'Venus', 'Mars', 'Neptune'],
-      ['Which star is nearest to the Sun?', 'Proxima Centauri', 'Sirius', 'Vega'],
-      ['What is the main gas in the atmosphere of Venus?', 'Carbon dioxide', 'Nitrogen', 'Methane'],
-      [
-        'Which Apollo mission first carried people into orbit around the Moon?',
-        'Apollo 8',
-        'Apollo 10',
-        'Apollo 11',
-      ],
-      ['Which planet has a moon called Ganymede?', 'Jupiter', 'Uranus', 'Neptune'],
-      ['Which is the largest object in the main asteroid belt?', 'Ceres', 'Vesta', 'Eris'],
-      [
-        'Which molecule carries amino acids to the ribosome?',
-        'Transfer RNA',
-        'Messenger RNA',
-        'Ribosomal RNA',
-      ],
-      ['What is the SI unit of electrical resistance?', 'Ohm', 'Ampere', 'Volt'],
-      ['What is the atomic number of carbon?', '6', '12', '14'],
-      [
-        'Which part of the brain helps coordinate movement and balance?',
-        'Cerebellum',
-        'Hippocampus',
-        'Hypothalamus',
-      ],
-      [
-        'Which blood component forms a plug to seal a damaged vessel?',
-        'Platelets',
-        'Red blood cells',
-        'White blood cells',
-      ],
-      ['Which element is central to a chlorophyll molecule?', 'Magnesium', 'Iron', 'Calcium'],
-      [
-        'Which particle has the same mass as an electron but opposite charge?',
-        'Positron',
-        'Proton',
-        'Neutron',
-      ],
-      ['Which gas is most abundant in dry air after nitrogen and oxygen?', 'Argon', 'Carbon dioxide', 'Neon'],
-      ['What kind of rock forms when limestone undergoes metamorphism?', 'Marble', 'Slate', 'Granite'],
-      ['Which change of state releases heat to the surroundings?', 'Condensation', 'Melting', 'Evaporation'],
-      ['Which colour has the shortest wavelength in the visible spectrum?', 'Violet', 'Green', 'Red'],
-      ['Which of these units measures electric charge?', 'Coulomb', 'Farad', 'Watt'],
-      ['Which mountains traditionally mark part of Europe’s border with Asia?', 'Urals', 'Andes', 'Alps'],
-      ['Which of these cities lies furthest north?', 'Edinburgh', 'Dublin', 'Copenhagen'],
-      ['Which river flows through Vienna, Bratislava and Budapest?', 'Danube', 'Rhine', 'Vistula'],
-      ['Which country contains the ancient city of Petra?', 'Jordan', 'Egypt', 'Türkiye'],
-      ['Which island is shared by Indonesia, Malaysia and Brunei?', 'Borneo', 'Sumatra', 'Java'],
-      ['Which sea lies between Italy and Croatia?', 'Adriatic', 'Aegean', 'Tyrrhenian'],
-      ['Which of these African countries has no coastline?', 'Zambia', 'Angola', 'Mozambique'],
-      ['Which is the largest desert on Earth by area?', 'Antarctic Desert', 'Sahara', 'Arabian Desert'],
-      ['Which of these capitals is south of the equator?', 'Nairobi', 'Cairo', 'Bangkok'],
-      ['Which country contains the city of Timbuktu?', 'Mali', 'Niger', 'Morocco'],
-      ['Which modern country contains most of the Atacama Desert?', 'Chile', 'Peru', 'Argentina'],
-      ['Which strait separates Alaska from Russia?', 'Bering Strait', 'Davis Strait', 'Denmark Strait'],
-      [
-        'Who painted ‘The Persistence of Memory’, known for its melting clocks?',
-        'Salvador Dalí',
-        'René Magritte',
-        'Joan Miró',
-      ],
-      [
-        'Which author created the detective Hercule Poirot?',
-        'Agatha Christie',
-        'Dorothy L. Sayers',
-        'Arthur Conan Doyle',
-      ],
-      [
-        'Which Shakespeare play features the twins Viola and Sebastian?',
-        'Twelfth Night',
-        'The Tempest',
-        'As You Like It',
-      ],
-      ['Which poet wrote ‘Ode to a Nightingale’?', 'John Keats', 'Lord Byron', 'William Wordsworth'],
-      ['Which composer wrote the opera ‘The Magic Flute’?', 'Mozart', 'Beethoven', 'Verdi'],
-      ['Which artist created the print ‘The Great Wave off Kanagawa’?', 'Hokusai', 'Hiroshige', 'Utamaro'],
-      [
-        'Which novel opens with the words ‘Call me Ishmael’?',
-        'Moby-Dick',
-        'Treasure Island',
-        'Robinson Crusoe',
-      ],
-      ['What is the relative minor key of C major?', 'A minor', 'C minor', 'E minor'],
-      ['The word ‘algebra’ comes from which language?', 'Arabic', 'Greek', 'Latin'],
-      [
-        'In Greek mythology, which craftsman built the Labyrinth on Crete?',
-        'Daedalus',
-        'Hephaestus',
-        'Perseus',
-      ],
-      [
-        'Which author created the fictional town of Macondo?',
-        'García Márquez',
-        'Jorge Luis Borges',
-        'Isabel Allende',
-      ],
-      [
-        'Which term describes words that imitate sounds, such as ‘buzz’?',
-        'Onomatopoeia',
-        'Alliteration',
-        'Assonance',
-      ],
-      ['A sleigh travels 18 km in 12 minutes. What is its average speed?', '90 km/h', '72 km/h', '108 km/h'],
-      ['Two fair coins land together. What is the chance of exactly one head?', '1/2', '1/4', '3/4'],
-      ['Which regular polygon has an exterior angle of 24°?', '15 sides', '12 sides', '18 sides'],
-      ['What is the median of 9, 3, 8, 14, 7 and 1?', '7.5', '7', '8'],
-      ['Which of these is a prime number?', '97', '91', '93'],
-      ['How many different ways can four elves stand in a line?', '24', '16', '12'],
-      ['What is 15% of 240 presents?', '36', '32', '42'],
-      ['A circle’s radius doubles. What happens to its area?', 'It quadruples', 'It doubles', 'It triples'],
-      ['What is the next term in the Fibonacci sequence 8, 13, 21, 34?', '55', '47', '58'],
-      ['What is the decimal value of the binary number 10110?', '22', '26', '18'],
-      ['Which of these Roman numerals represents 490?', 'CDXC', 'DXC', 'CDLX'],
-      ['If 3 raised to the power x is 81, what is x?', '4', '3', '9'],
     ],
     2: [
-      ['Which city hosted the first performance of Handel’s ‘Messiah’?', 'Dublin', 'London', 'Vienna'],
-      ['What is a poinsettia’s bright red bract?', 'A modified leaf', 'A flower bud', 'A seed pod'],
-      [
-        'Which writer gave us the original story behind ‘The Nutcracker’?',
-        'E. T. A. Hoffmann',
-        'Hans C. Andersen',
-        'Charles Perrault',
-      ],
-      [
-        'Who wrote the poem that became ‘In the Bleak Midwinter’?',
-        'Christina Rossetti',
-        'Emily Dickinson',
-        'Elizabeth Bishop',
-      ],
-      ['Which reindeer has the same name as the German word for thunder?', 'Donner', 'Blitzen', 'Comet'],
-      [
-        'What does the word ‘advent’ mean in its original Latin sense?',
-        'Arrival',
-        'Preparation',
-        'Expectation',
-      ],
-      [
-        'What is the name for the point in Earth’s orbit nearest the Sun?',
-        'Perihelion',
-        'Perigee',
-        'Aphelion',
-      ],
-      ['Which planet was predicted mathematically before its discovery?', 'Neptune', 'Uranus', 'Saturn'],
-      ['Which constellation contains the North Star, Polaris?', 'Ursa Minor', 'Ursa Major', 'Cassiopeia'],
-      [
-        'What is the final stellar remnant expected for our Sun?',
-        'White dwarf',
-        'Neutron star',
-        'Black hole',
-      ],
-      ['What causes most of the green glow of the northern lights?', 'Atomic oxygen', 'Hydrogen', 'Helium'],
-      ['Which spacecraft was first to enter interstellar space?', 'Voyager 1', 'Voyager 2', 'Pioneer 10'],
-      ['What do we call ground frozen for at least two consecutive years?', 'Permafrost', 'Pack ice', 'Firn'],
-      [
-        'Which organelle packages proteins for export from a cell?',
-        'Golgi apparatus',
-        'Lysosome',
-        'Nucleolus',
-      ],
-      ['Which element has the highest atomic number here?', 'Platinum', 'Silver', 'Copper'],
-      ['What is the chemical formula for bicarbonate of soda?', 'NaHCO₃', 'Na₂CO₃', 'CaCO₃'],
-      [
-        'Which law links gas pressure to volume at constant temperature?',
-        'Boyle’s law',
-        'Charles’s law',
-        'Ohm’s law',
-      ],
-      [
-        'What is the term for a star that suddenly brightens as it explodes?',
-        'Supernova',
-        'Red giant',
-        'Pulsar',
-      ],
-      ['Which language family includes Finnish and Hungarian?', 'Uralic', 'Indo-European', 'Turkic'],
-      [
-        'Which artist sculpted the marble ‘David’ in Florence’s Accademia?',
-        'Michelangelo',
-        'Donatello',
-        'Bernini',
-      ],
-      ['Which modernist novel follows Leopold Bloom around Dublin?', 'Ulysses', 'Mrs Dalloway', 'The Trial'],
-      ['What is the interval of six semitones called in music?', 'Tritone', 'Perfect fifth', 'Major third'],
-      ['Which of these scripts appears on the Rosetta Stone?', 'Demotic', 'Cuneiform', 'Linear B'],
-      ['Which body of water receives the River Volga?', 'Caspian Sea', 'Black Sea', 'Baltic Sea'],
-      ['What is the musical term for a gradual increase in tempo?', 'Accelerando', 'Crescendo', 'Ritardando'],
-      ['A sack is 60% full. Another 18 identical toys fill it. Capacity?', '45 toys', '30 toys', '48 toys'],
-      ['Two fair dice roll. What is the chance of a total of at least 10?', '1/6', '1/4', '1/9'],
-      ['How many diagonals can you draw inside a regular octagon?', '20', '24', '16'],
-      ['What is the positive square root of 0.0009?', '0.03', '0.003', '0.3'],
-      ['A cube has a surface area of 150 cm². What is its volume?', '125 cm³', '100 cm³', '216 cm³'],
-      ['The ratio of red to blue gifts is 3 to 5. How many of 56 are red?', '21', '24', '35'],
-      ['A satellite orbits every 96 minutes. How many orbits in 24 hours?', '15', '16', '14'],
-      ['What is the sum of the first 15 positive integers?', '120', '105', '135'],
-      ['Which fraction equals the recurring decimal 0.272727…?', '3/11', '27/100', '7/25'],
-      ['At 6.20, what is the smaller angle between the clock hands?', '70°', '60°', '80°'],
-      ['How many different arrangements of the letters in ‘NOON’ exist?', '6', '12', '4'],
     ],
     3: [
-      ['In ‘The Twelve Days of Christmas’, how many gold rings arrive in all?', '40', '35', '45'],
-      [
-        'Which Christmas carol takes its tune from ‘Greensleeves’?',
-        'What Child Is This?',
-        'The First Noel',
-        'Away in a Manger',
-      ],
-      ['Which metal gives a green flame in a flame test?', 'Barium', 'Strontium', 'Sodium'],
-      ['Which of these elements is not named after a celestial body?', 'Neon', 'Helium', 'Uranium'],
-      [
-        'What is the boundary beyond which light cannot escape a black hole?',
-        'Event horizon',
-        'Photon sphere',
-        'Accretion disc',
-      ],
-      [
-        'How many times does Mercury orbit the Sun per Earth year, roughly?',
-        '4.15 orbits',
-        '2.25 orbits',
-        '6.35 orbits',
-      ],
-      ['What is the approximate orbital speed of Earth around the Sun?', '30 km/s', '3 km/s', '300 km/s'],
-      ['Which SI base unit measures luminous intensity?', 'Candela', 'Lumen', 'Lux'],
-      ['Which enzyme starts breaking down starch in the mouth?', 'Amylase', 'Lipase', 'Pepsin'],
-      [
-        'Which scientist formulated the quantum uncertainty principle?',
-        'Werner Heisenberg',
-        'Erwin Schrödinger',
-        'Niels Bohr',
-      ],
-      ['Which composer wrote the ‘Goldberg Variations’?', 'J. S. Bach', 'Schumann', 'Chopin'],
-      [
-        'What type of poem has 19 lines and two repeated refrains?',
-        'Villanelle',
-        'Sestina',
-        'Petrarchan sonnet',
-      ],
-      ['A gift costs £72 after 20% off, then 10% off. Original price?', '£100', '£96', '£102'],
-      ['If log₂(x) = 5, what is log₂(x²)?', '10', '25', '7'],
-      [
-        'Two elves finish a batch alone in 6 or 12 min. How long together?',
-        '4 minutes',
-        '6 minutes',
-        '9 minutes',
-      ],
-      ['A 3-digit lock uses 0–9 with no repeats. How many codes are there?', '720', '1,000', '648'],
-      ['Pick 2 of 3 red and 2 blue balls at random. Chance both are red?', '3/10', '9/25', '2/5'],
-      ['How many ordered pairs of scores on two six-sided dice total 9?', '4', '2', '5'],
-      ['What is the next perfect cube after 729?', '1,000', '900', '1,331'],
-      ['How many triangles can you form from the corners of a regular hexagon?', '20', '18', '24'],
-      ['If x + 1/x = 5, what is x² + 1/x²?', '23', '25', '27'],
-      ['How many positive divisors does the number 36 have?', '9', '8', '6'],
-      [
-        'A planet’s radius triples at constant density. Its mass becomes…',
-        '27 times as large',
-        '9 times as large',
-        '3 times as large',
-      ],
-      ['What is the derivative of x³ at x = 2?', '12', '8', '6'],
     ],
     6: [
-      ['Santa rolls two fair dice. Given at least one 6, chance both show 6?', '1/11', '1/6', '1/12'],
-      ['Cut a painted cube into 27 equal cubes. How many have 2 painted faces?', '12', '8', '6'],
-      [
-        'A rocket flies 60 km at 30 km/h and back at 60 km/h. Average speed?',
-        '40 km/h',
-        '45 km/h',
-        '42 km/h',
-      ],
-      ['Four elves draw their four hats at random. Chance none gets their own?', '3/8', '1/4', '1/3'],
-      ['How many arrangements of ‘TINSEL’ start and end in a vowel?', '48', '24', '72'],
-      ['A 4-digit code can start with 0. How many codes have exactly one 7?', '2,916', '3,240', '3,600'],
-      ['A comet orbits the Sun with a semimajor axis of 4 AU. Its period?', '8 years', '16 years', '4 years'],
-      [
-        'What did the festive greeting ‘wassail’ traditionally wish someone?',
-        'Good health',
-        'A rich harvest',
-        'A safe journey',
-      ],
-      ['How many gifts come in ‘The Twelve Days of Christmas’, counting repeats?', '364', '365', '378'],
-      ['A right triangle has sides 5, 12 and 13 cm. Radius of its incircle?', '2 cm', '2.5 cm', '3 cm'],
-      [
-        'A simple pendulum gets four times as long. Its small-swing period…',
-        'Doubles',
-        'Quadruples',
-        'Halves',
-      ],
-      ['How many positive integers below 100 are divisible by 3 or 5 or both?', '46', '47', '52'],
+      {
+        en: ["A telescope doubles its clear aperture diameter. How does its light-collecting area change?", "It quadruples", "It doubles", "It increases eightfold"],
+        ja: ["望遠鏡の円形の有効口径を2倍にすると、集光面積は何倍？", "4倍", "2倍", "8倍"],
+      },
+      {
+        en: ["A circular orbit has a radius of 10,000 km. How far does a satellite travel in a quarter orbit?", "5,000π km", "2,500π km", "10,000π km"],
+        ja: ["半径1万kmの円軌道を人工衛星が4分の1周すると、移動距離は？", "5,000π km", "2,500π km", "10,000π km"],
+      },
+    ],
+  },
+}
+
+// Each difficulty has separate questions for each planet cost. Keep both languages in the same order, with the correct option first.
+const trivia = {
+  Beginner: {
+    1: [
+      {
+        en: ["Which animals pull Santa’s sleigh?", "Reindeer", "Penguins", "Polar bears"],
+        ja: ["サンタさんのそりを引く動物は？", "トナカイ", "ペンギン", "ホッキョクグマ"],
+      },
+      {
+        en: ["What do you usually hang by the fireplace for Santa?", "A stocking", "A swimsuit", "A sun hat"],
+        ja: ["サンタさんにプレゼントを入れてもらうために、暖炉のそばにつるすものは？", "くつ下", "水着", "日よけぼうし"],
+      },
+      {
+        en: ["Which month has Christmas Day?", "December", "July", "February"],
+        ja: ["クリスマスは何月？", "12月", "7月", "2月"],
+      },
+      {
+        en: ["Where does Santa live in Christmas stories?", "The North Pole", "The Moon", "The jungle"],
+        ja: ["クリスマスのお話で、サンタさんが住んでいるのは？", "北極", "月", "ジャングル"],
+      },
+      {
+        en: ["Which vegetable often makes a snowman’s nose?", "Carrot", "Pea", "Cabbage"],
+        ja: ["雪だるまの鼻によく使う野菜は？", "にんじん", "えんどう豆", "キャベツ"],
+      },
+      {
+        en: ["What colour is Rudolph’s glowing nose?", "Red", "Blue", "Green"],
+        ja: ["トナカイのルドルフの光る鼻は何色？", "赤", "青", "緑"],
+      },
+      {
+        en: ["What can you pull at Christmas to get a paper hat?", "A cracker", "A sleigh", "A candle"],
+        ja: ["クリスマスに両はしを引くと、中から紙のぼうしが出てくるのは？", "クリスマスクラッカー", "そり", "ろうそく"],
+      },
+      {
+        en: ["What do elves make in Santa’s workshop?", "Toys", "Rainbows", "Thunder"],
+        ja: ["サンタさんの工房で、妖精たちが作るのは？", "おもちゃ", "にじ", "かみなり"],
+      },
+      {
+        en: ["What is a candy cane shaped like?", "A hook", "A ball", "A cube"],
+        ja: ["クリスマスのしましまのあめ、キャンディーケーンはどんな形？", "かぎ形", "ボール形", "サイコロ形"],
+      },
+      {
+        en: ["Which tree has needles instead of flat leaves?", "Fir", "Apple", "Oak"],
+        ja: ["葉っぱが平たくなく、針のように細い木は？", "モミ", "リンゴ", "カシ"],
+      },
+      {
+        en: ["What do you tie into a bow on a present?", "Ribbon", "Snow", "Pebbles"],
+        ja: ["プレゼントにちょうちょ結びでかざるものは？", "リボン", "雪", "小石"],
+      },
+      {
+        en: ["What do we call the day before Christmas Day?", "Christmas Eve", "Boxing Day", "New Year’s Eve"],
+        ja: ["クリスマスの前の日を何と呼ぶ？", "クリスマスイブ", "ボクシングデー", "大みそか"],
+      },
+      {
+        en: ["What jingles on Santa’s sleigh?", "Bells", "Pillows", "Boots"],
+        ja: ["サンタさんのそりで、リンリンと鳴るのは？", "すず", "まくら", "ブーツ"],
+      },
+      {
+        en: ["Which bird is famous for its red breast?", "Robin", "Crow", "Swan"],
+        ja: ["胸が赤いことで有名な鳥は？", "ヨーロッパコマドリ", "カラス", "ハクチョウ"],
+      },
+      {
+        en: ["What happens to a snowball in a warm room?", "It melts", "It bounces", "It grows"],
+        ja: ["暖かい部屋に雪玉を置くとどうなる？", "とける", "はねる", "大きくなる"],
+      },
+      {
+        en: ["Which of these is a Christmas song?", "Silent Night", "Old MacDonald", "Three Blind Mice"],
+        ja: ["クリスマスの歌はどれ？", "きよしこの夜", "ゆかいなまきば", "三びきのねずみ"],
+      },
+      {
+        en: ["Which animal has a very long neck?", "Giraffe", "Pig", "Hedgehog"],
+        ja: ["首がとても長い動物は？", "キリン", "ブタ", "ハリネズミ"],
+      },
+      {
+        en: ["Which animal carries its home on its back?", "Snail", "Cat", "Cow"],
+        ja: ["家をせおって動く生き物は？", "カタツムリ", "ネコ", "ウシ"],
+      },
+      {
+        en: ["What do honeybees make from nectar?", "Honey", "Cheese", "Milk"],
+        ja: ["ミツバチが花のみつから作るものは？", "はちみつ", "チーズ", "牛乳"],
+      },
+      {
+        en: ["What is a baby dog called?", "Puppy", "Kitten", "Calf"],
+        ja: ["犬の赤ちゃんを何と呼ぶ？", "子犬", "子ねこ", "子牛"],
+      },
+      {
+        en: ["Which animal has black and white stripes?", "Zebra", "Lion", "Camel"],
+        ja: ["白と黒のしまもようがある動物は？", "シマウマ", "ライオン", "ラクダ"],
+      },
+      {
+        en: ["Which bird can swim but cannot fly?", "Penguin", "Eagle", "Sparrow"],
+        ja: ["泳げるけれど、空を飛べない鳥は？", "ペンギン", "ワシ", "スズメ"],
+      },
+      {
+        en: ["What can a caterpillar turn into?", "Butterfly", "Spider", "Snail"],
+        ja: ["イモムシが成長して、なることがあるのは？", "チョウ", "クモ", "カタツムリ"],
+      },
+      {
+        en: ["Which of these animals has a trunk?", "Elephant", "Mouse", "Otter"],
+        ja: ["鼻が長い動物はどれ？", "ゾウ", "ネズミ", "カワウソ"],
+      },
+      {
+        en: ["Which animal says ‘moo’?", "Cow", "Goat", "Horse"],
+        ja: ["「モー」と鳴く動物は？", "ウシ", "ヤギ", "ウマ"],
+      },
+      {
+        en: ["Which animal builds a dam with branches?", "Beaver", "Rabbit", "Parrot"],
+        ja: ["木の枝でダムを作る動物は？", "ビーバー", "ウサギ", "オウム"],
+      },
+      {
+        en: ["Which animal has a pouch for its joey?", "Kangaroo", "Tiger", "Fox"],
+        ja: ["おなかのふくろで赤ちゃんを育てる動物は？", "カンガルー", "トラ", "キツネ"],
+      },
+      {
+        en: ["How many legs does a spider have?", "8", "6", "4"],
+        ja: ["クモの足は何本？", "8本", "6本", "4本"],
+      },
+      {
+        en: ["Which of these is a fish?", "Shark", "Dolphin", "Whale"],
+        ja: ["この中で魚はどれ？", "サメ", "イルカ", "クジラ"],
+      },
+      {
+        en: ["Where do polar bears live in the wild?", "The Arctic", "The Sahara", "The rainforest"],
+        ja: ["野生のホッキョクグマがすんでいるのは？", "北極のまわり", "サハラ砂漠", "熱帯雨林"],
+      },
+      {
+        en: ["What do we call a baby duck?", "Duckling", "Gosling", "Lamb"],
+        ja: ["アヒルの赤ちゃんを何と呼ぶ？", "アヒルのひな", "ガチョウのひな", "子羊"],
+      },
+      {
+        space: true,
+        en: ["What planet do we live on?", "Earth", "Saturn", "Venus"],
+        ja: ["わたしたちが住んでいる星は？", "地球", "土星", "金星"],
+      },
+      {
+        space: true,
+        en: ["What lights up our daytime sky?", "The Sun", "A torch", "A comet"],
+        ja: ["昼間の空を明るくするのは？", "太陽", "かいちゅう電灯", "すい星"],
+      },
+      {
+        space: true,
+        en: ["What do astronauts wear on a spacewalk?", "A spacesuit", "Pyjamas", "A tracksuit"],
+        ja: ["宇宙飛行士が宇宙船の外に出るときに着るのは？", "宇宙服", "パジャマ", "ジャージ"],
+      },
+      {
+        space: true,
+        en: ["Which vehicle can blast off into space?", "A rocket", "A bicycle", "A canoe"],
+        ja: ["宇宙に向かって打ち上げられる乗り物は？", "ロケット", "自転車", "カヌー"],
+      },
+      {
+        space: true,
+        en: ["Which planet is called the Red Planet?", "Mars", "Earth", "Neptune"],
+        ja: ["「赤い惑星」と呼ばれるのは？", "火星", "地球", "海王星"],
+      },
+      {
+        space: true,
+        en: ["What is Earth’s natural satellite?", "The Moon", "The Sun", "Mars"],
+        ja: ["地球のまわりを回る、自然にできた衛星は？", "月", "太陽", "火星"],
+      },
+      {
+        space: true,
+        en: ["What helps you see distant stars up close?", "A telescope", "A microscope", "A mirror"],
+        ja: ["遠くの星を大きく見せてくれる道具は？", "望遠鏡", "けんび鏡", "かがみ"],
+      },
+      {
+        space: true,
+        en: ["What shape does a full Moon look like?", "A circle", "A square", "A triangle"],
+        ja: ["満月はどんな形に見える？", "丸", "正方形", "三角形"],
+      },
+      {
+        en: ["What is 3 plus 4?", "7", "6", "8"],
+        ja: ["3＋4は？", "7", "6", "8"],
+      },
+      {
+        en: ["How many wheels do two bicycles have in total?", "4", "3", "6"],
+        ja: ["自転車が2台。車輪は合わせていくつ？", "4つ", "3つ", "6つ"],
+      },
+      {
+        en: ["You have 5 biscuits and eat 2. How many remain?", "3", "2", "7"],
+        ja: ["ビスケットが5まい。2まい食べると、残りは何まい？", "3まい", "2まい", "7まい"],
+      },
+      {
+        en: ["How many sides does a triangle have?", "3", "4", "5"],
+        ja: ["三角形の辺はいくつ？", "3つ", "4つ", "5つ"],
+      },
+      {
+        en: ["How many socks make five pairs?", "10", "8", "12"],
+        ja: ["くつ下を5組そろえるには、全部で何まい必要？", "10まい", "8まい", "12まい"],
+      },
+      {
+        en: ["Which number comes just after 19?", "20", "18", "21"],
+        ja: ["19の次の数は？", "20", "18", "21"],
+      },
+      {
+        en: ["What is double 5?", "10", "15", "25"],
+        ja: ["5の2倍は？", "10", "15", "25"],
+      },
+      {
+        en: ["How many eggs are in a dozen?", "12", "10", "6"],
+        ja: ["卵1ダースは何個？", "12個", "10個", "6個"],
+      },
+      {
+        en: ["Which of these numbers is smallest?", "2", "9", "5"],
+        ja: ["この中でいちばん小さい数は？", "2", "9", "5"],
+      },
+      {
+        en: ["Two elves get 3 hats each. How many hats is that?", "6", "5", "8"],
+        ja: ["妖精が2人。それぞれぼうしを3つもらうと、合わせていくつ？", "6つ", "5つ", "8つ"],
+      },
+      {
+        en: ["Which shape has four equal sides and four right angles?", "Square", "Circle", "Triangle"],
+        ja: ["4つの辺の長さが同じで、4つの角が直角の形は？", "正方形", "円", "三角形"],
+      },
+      {
+        en: ["How many minutes are in an hour?", "60", "30", "100"],
+        ja: ["1時間は何分？", "60分", "30分", "100分"],
+      },
+      {
+        en: ["What is half of 8?", "4", "2", "6"],
+        ja: ["8の半分は？", "4", "2", "6"],
+      },
+      {
+        en: ["Count in twos. What comes after 8?", "10", "9", "12"],
+        ja: ["2ずつ数えると、8の次は？", "10", "9", "12"],
+      },
+      {
+        en: ["What fits into a door lock?", "A key", "A sock", "A spoon"],
+        ja: ["ドアのかぎ穴にさしこむのは？", "かぎ", "くつ下", "スプーン"],
+      },
+      {
+        en: ["Which of these fruits has a yellow peel?", "Banana", "Blueberry", "Strawberry"],
+        ja: ["黄色い皮のくだものはどれ？", "バナナ", "ブルーベリー", "イチゴ"],
+      },
+      {
+        en: ["What colour do you get by mixing blue and yellow paint?", "Green", "Purple", "Orange"],
+        ja: ["青と黄色の絵の具をまぜると何色になる？", "緑", "むらさき", "オレンジ"],
+      },
+      {
+        en: ["Which day comes after Friday?", "Saturday", "Thursday", "Sunday"],
+        ja: ["金曜日の次は何曜日？", "土曜日", "木曜日", "日曜日"],
+      },
+      {
+        en: ["How many days are in a week?", "7", "5", "10"],
+        ja: ["1週間は何日？", "7日", "5日", "10日"],
+      },
+      {
+        en: ["Which of these tells you the time?", "A clock", "A ruler", "A compass"],
+        ja: ["今の時こくがわかるのは？", "時計", "ものさし", "方位じしゃく"],
+      },
+      {
+        en: ["What does water become when it freezes?", "Ice", "Steam", "Sand"],
+        ja: ["水がこおると何になる？", "氷", "水じょう気", "すな"],
+      },
+      {
+        en: ["Which instrument has black and white keys?", "Piano", "Trumpet", "Drum"],
+        ja: ["白と黒のけんばんがある楽器は？", "ピアノ", "トランペット", "たいこ"],
+      },
+      {
+        en: ["What do you wear on your hands to keep them warm?", "Gloves", "Shoes", "Earmuffs"],
+        ja: ["手を暖かくするためにつけるのは？", "手ぶくろ", "くつ", "耳あて"],
+      },
+      {
+        en: ["Which meal usually starts the day?", "Breakfast", "Lunch", "Supper"],
+        ja: ["ふつう、1日の最初に食べる食事は？", "朝ごはん", "昼ごはん", "夕ごはん"],
+      },
+      {
+        en: ["Which of these has a front and back cover?", "A book", "A spoon", "A balloon"],
+        ja: ["表紙とうら表紙があるのは？", "本", "スプーン", "風船"],
+      },
+      {
+        en: ["Which sport uses a bat, a ball and wickets?", "Cricket", "Swimming", "Cycling"],
+        ja: ["バットとボールとウィケットを使うスポーツは？", "クリケット", "水泳", "自転車競技"],
+      },
+      {
+        en: ["How many colours are usually named in a rainbow?", "7", "3", "12"],
+        ja: ["にじはふつう何色あると言われる？", "7色", "3色", "12色"],
+      },
+      {
+        en: ["Which direction is opposite to north?", "South", "East", "West"],
+        ja: ["北の反対は？", "南", "東", "西"],
+      },
+      {
+        en: ["Which of these grows underground?", "A potato", "A plum", "A grape"],
+        ja: ["土の中で育つのはどれ？", "ジャガイモ", "スモモ", "ブドウ"],
+      },
+      {
+        en: ["What is the opposite of ‘empty’?", "Full", "Tall", "Wide"],
+        ja: ["「からっぽ」の反対は？", "いっぱい", "高い", "広い"],
+      },
+      {
+        en: ["What do you use to sweep the floor?", "A broom", "A kettle", "A comb"],
+        ja: ["ゆかをはくときに使う道具は？", "ほうき", "やかん", "くし"],
+      },
+      {
+        en: ["Which month starts the year?", "January", "March", "November"],
+        ja: ["1年の最初の月は？", "1月", "3月", "11月"],
+      },
+      {
+        en: ["Which word rhymes with ‘snow’?", "Glow", "New", "Shoe"],
+        ja: ["英語の「snow」と終わりの音が同じなのは？", "glow", "new", "shoe"],
+      },
+      {
+        en: ["What do you open to keep the rain off your head?", "An umbrella", "A purse", "A drawer"],
+        ja: ["雨にぬれないように頭の上で開くのは？", "かさ", "さいふ", "引き出し"],
+      },
+      {
+        en: ["Which of these animals can fly?", "Bat", "Badger", "Bear"],
+        ja: ["この中で空を飛べる動物は？", "コウモリ", "アナグマ", "クマ"],
+      },
+    ],
+    2: [
+      {
+        en: ["How many points does a typical snowflake have?", "6", "5", "8"],
+        ja: ["雪の結晶のとがった先は、ふつういくつある？", "6つ", "5つ", "8つ"],
+      },
+      {
+        en: ["Which date is Boxing Day in the UK?", "26 December", "24 December", "31 December"],
+        ja: ["イギリスのボクシングデーは何月何日？", "12月26日", "12月24日", "12月31日"],
+      },
+      {
+        en: ["In ‘Jingle Bells’, how many horses pull the sleigh?", "1", "2", "4"],
+        ja: ["英語の歌「ジングルベル」で、そりを引く馬は何頭？", "1頭", "2頭", "4頭"],
+      },
+      {
+        en: ["Which bird sits in a pear tree in a Christmas song?", "Partridge", "Peacock", "Parrot"],
+        ja: ["クリスマスの歌で、洋なしの木にとまっている鳥は？", "ヤマウズラ", "クジャク", "オウム"],
+      },
+      {
+        en: ["Which Christmas plant has prickly leaves and red berries?", "Holly", "Mistletoe", "Ivy"],
+        ja: ["葉にとげがあり、赤い実がなるクリスマスの植物は？", "セイヨウヒイラギ", "ヤドリギ", "ツタ"],
+      },
+      {
+        en: ["Which word means a traditional Christmas song?", "Carol", "Novel", "Sonnet"],
+        ja: ["昔から歌われてきたクリスマスの歌を指す言葉は？", "キャロル", "小説", "ソネット"],
+      },
+      {
+        en: ["What do people traditionally do under mistletoe?", "Kiss", "Clap", "Whistle"],
+        ja: ["クリスマスにヤドリギの下で何をするのがならわし？", "キスをする", "手をたたく", "口ぶえをふく"],
+      },
+      {
+        en: ["What does a nutcracker help you open?", "A walnut", "A letter", "A window"],
+        ja: ["くるみ割り器で開けるのは？", "くるみ", "手紙", "まど"],
+      },
+      {
+        space: true,
+        en: ["Which is the largest planet in our Solar System?", "Jupiter", "Earth", "Mars"],
+        ja: ["太陽系でいちばん大きな惑星は？", "木星", "地球", "火星"],
+      },
+      {
+        space: true,
+        en: ["Which of these planets is closest to the Sun?", "Mercury", "Venus", "Earth"],
+        ja: ["太陽にいちばん近い惑星は？", "水星", "金星", "地球"],
+      },
+      {
+        space: true,
+        en: ["How many planets orbit the Sun in our Solar System?", "8", "9", "12"],
+        ja: ["太陽系で太陽のまわりを回る惑星はいくつ？", "8個", "9個", "12個"],
+      },
+      {
+        space: true,
+        en: ["What is the name of our galaxy?", "The Milky Way", "Andromeda", "The Whirlpool"],
+        ja: ["太陽系がある銀河の名前は？", "天の川銀河", "アンドロメダ銀河", "子持ち銀河"],
+      },
+      {
+        space: true,
+        en: ["How long does Earth take to travel around the Sun?", "One year", "One day", "One month"],
+        ja: ["地球が太陽のまわりを1周するのにかかる時間は？", "1年", "1日", "1か月"],
+      },
+      {
+        en: ["Which gas do we need from the air to breathe?", "Oxygen", "Helium", "Hydrogen"],
+        ja: ["息をするときに必要な、空気の中の気体は？", "酸素", "ヘリウム", "水素"],
+      },
+      {
+        en: ["What makes ocean water taste salty?", "Dissolved salts", "Seaweed", "Sand"],
+        ja: ["海の水がしょっぱいのは、何が入っているから？", "とけた塩分", "海そう", "すな"],
+      },
+      {
+        en: ["Which animal feeds its young with milk?", "A whale", "A shark", "A trout"],
+        ja: ["お乳で子どもを育てる動物は？", "クジラ", "サメ", "マス"],
+      },
+      {
+        en: ["What do we call a group of lions?", "A pride", "A shoal", "A flock"],
+        ja: ["ライオンの群れを英語で何と言う？", "pride", "shoal", "flock"],
+      },
+      {
+        en: ["How many arms does an octopus have?", "8", "6", "10"],
+        ja: ["タコのうでは何本？", "8本", "6本", "10本"],
+      },
+      {
+        en: ["Which animal is the fastest runner on land?", "Cheetah", "Lion", "Horse"],
+        ja: ["陸の上でいちばん走るのが速い動物は？", "チーター", "ライオン", "ウマ"],
+      },
+      {
+        en: ["What is a young frog called before it grows legs?", "Tadpole", "Duckling", "Gosling"],
+        ja: ["足が生える前のカエルの子どもは？", "オタマジャクシ", "アヒルのひな", "ガチョウのひな"],
+      },
+      {
+        en: ["Which bird is the tallest in the world?", "Ostrich", "Emu", "Flamingo"],
+        ja: ["世界でいちばん背の高い鳥は？", "ダチョウ", "エミュー", "フラミンゴ"],
+      },
+      {
+        en: ["Where is the Eiffel Tower?", "Paris", "Rome", "Madrid"],
+        ja: ["エッフェル塔がある町は？", "パリ", "ローマ", "マドリード"],
+      },
+      {
+        en: ["Which is Earth’s largest ocean?", "Pacific", "Atlantic", "Indian"],
+        ja: ["地球でいちばん広い海は？", "太平洋", "大西洋", "インド洋"],
+      },
+      {
+        en: ["Which country has a maple leaf on its flag?", "Canada", "Japan", "France"],
+        ja: ["国旗にカエデの葉がえがかれている国は？", "カナダ", "日本", "フランス"],
+      },
+      {
+        en: ["Which is the largest of these units of length?", "Kilometre", "Metre", "Centimetre"],
+        ja: ["この中でいちばん大きな長さの単位は？", "キロメートル", "メートル", "センチメートル"],
+      },
+      {
+        en: ["How many letters are in the English alphabet?", "26", "24", "28"],
+        ja: ["英語のアルファベットは全部で何文字？", "26文字", "24文字", "28文字"],
+      },
+      {
+        en: ["How many days does February have in a leap year?", "29", "28", "30"],
+        ja: ["うるう年の2月は何日まである？", "29日", "28日", "30日"],
+      },
+      {
+        en: ["Which of these instruments has strings?", "Violin", "Trumpet", "Flute"],
+        ja: ["弦をはって音を出す楽器は？", "バイオリン", "トランペット", "フルート"],
+      },
+      {
+        en: ["Which sport uses a shuttlecock?", "Badminton", "Tennis", "Squash"],
+        ja: ["シャトルを打ち合うスポーツは？", "バドミントン", "テニス", "スカッシュ"],
+      },
+      {
+        en: ["Which number is odd?", "17", "12", "24"],
+        ja: ["この中で奇数はどれ？", "17", "12", "24"],
+      },
+      {
+        en: ["What is a quarter of 20?", "5", "4", "10"],
+        ja: ["20の4分の1は？", "5", "4", "10"],
+      },
+      {
+        en: ["Santa has 4 sacks with 6 gifts each. How many gifts?", "24", "20", "28"],
+        ja: ["サンタさんのふくろは4つ。プレゼントが6個ずつ入っていると、全部で何個？", "24個", "20個", "28個"],
+      },
+      {
+        en: ["How many minutes are in an hour and a half?", "90", "75", "120"],
+        ja: ["1時間半は何分？", "90分", "75分", "120分"],
+      },
+      {
+        en: ["A sleigh leaves at 3 pm. What time is it 45 minutes later?", "3.45 pm", "4.15 pm", "3.30 pm"],
+        ja: ["そりが午後3時に出発。45分後は何時何分？", "午後3時45分", "午後4時15分", "午後3時30分"],
+      },
+      {
+        en: ["Which shape has six sides?", "Hexagon", "Pentagon", "Octagon"],
+        ja: ["辺が6つある形は？", "六角形", "五角形", "八角形"],
+      },
+      {
+        en: ["How many baubles remain if 9 of 21 break?", "12", "11", "13"],
+        ja: ["ツリーのかざり玉が21個。9個割れたら、残りは何個？", "12個", "11個", "13個"],
+      },
+      {
+        en: ["What is 7 times 8?", "56", "48", "64"],
+        ja: ["7×8は？", "56", "48", "64"],
+      },
+      {
+        en: ["Which number is missing from 3, 6, 9, __, 15?", "12", "11", "13"],
+        ja: ["3、6、9、□、15。□に入る数は？", "12", "11", "13"],
+      },
+    ],
+    3: [
+      {
+        en: ["Santa has 18 carrots for 3 reindeer. How many each?", "6", "5", "9"],
+        ja: ["にんじん18本をトナカイ3頭に同じ数ずつ分けると、1頭に何本？", "6本", "5本", "9本"],
+      },
+      {
+        en: ["What do you call a shape with eight sides?", "Octagon", "Pentagon", "Hexagon"],
+        ja: ["辺が8つある形を何と呼ぶ？", "八角形", "五角形", "六角形"],
+      },
+      {
+        space: true,
+        en: ["Which planet lies between Mercury and Earth?", "Venus", "Mars", "Saturn"],
+        ja: ["水星と地球の間にある惑星は？", "金星", "火星", "土星"],
+      },
+      {
+        en: ["How many pairs of boots do four reindeer need for all their feet?", "8", "4", "16"],
+        ja: ["ブーツは2つで1組。トナカイ4頭の足すべてにはかせると、何組必要？", "8組", "4組", "16組"],
+      },
+      {
+        en: ["A clock shows half past six. Where is the long hand?", "On the 6", "On the 12", "On the 3"],
+        ja: ["時計は6時半。長い針が指す数字は？", "6", "12", "3"],
+      },
+      {
+        space: true,
+        en: ["Which planet has the most famous rings?", "Saturn", "Earth", "Mars"],
+        ja: ["大きな輪でいちばん有名な惑星は？", "土星", "地球", "火星"],
+      },
+      {
+        space: true,
+        en: ["Which of these is a star?", "The Sun", "The Moon", "Venus"],
+        ja: ["この中で自分で光を出す恒星はどれ？", "太陽", "月", "金星"],
+      },
+      {
+        en: ["Which season comes after autumn?", "Winter", "Spring", "Summer"],
+        ja: ["秋の次の季節は？", "冬", "春", "夏"],
+      },
+      {
+        en: ["What day comes two days after Christmas Eve?", "Boxing Day", "Christmas Day", "New Year’s Day"],
+        ja: ["クリスマスイブの2日後は何の日？", "ボクシングデー", "クリスマス", "元日"],
+      },
+      {
+        en: ["An elf spends 35p from £1. How much is left?", "65p", "75p", "55p"],
+        ja: ["妖精が1ポンド（100ペンス）から35ペンス使うと、残りは？", "65ペンス", "75ペンス", "55ペンス"],
+      },
+      {
+        en: ["If a penguin faces north and turns right, which way does it face?", "East", "West", "South"],
+        ja: ["北を向いたペンギンが右を向くと、どちらを向く？", "東", "西", "南"],
+      },
+      {
+        en: ["What do we call the centre of a spinning wheel?", "Hub", "Rim", "Tyre"],
+        ja: ["回る車輪の中心にある部分を何と呼ぶ？", "ハブ", "リム", "タイヤ"],
+      },
+      {
+        en: ["Which country is shaped like a boot?", "Italy", "Spain", "Japan"],
+        ja: ["長ぐつの形をしている国は？", "イタリア", "スペイン", "日本"],
+      },
+      {
+        en: ["Which tiny bird can fly backwards?", "Hummingbird", "Robin", "Sparrow"],
+        ja: ["後ろ向きに飛べる小さな鳥は？", "ハチドリ", "ヨーロッパコマドリ", "スズメ"],
+      },
+      {
+        en: ["Which word is spelt the same backwards?", "Level", "Bells", "Sleigh"],
+        ja: ["後ろから読んでも同じつづりになる英単語は？", "level", "bells", "sleigh"],
+      },
+      {
+        en: ["How many hours are in two whole days?", "48", "36", "24"],
+        ja: ["まる2日は何時間？", "48時間", "36時間", "24時間"],
+      },
+      {
+        en: ["How many legs do two insects have altogether?", "12", "8", "16"],
+        ja: ["こん虫2ひきの足は合わせて何本？", "12本", "8本", "16本"],
+      },
+      {
+        en: ["What are tiny drops of water in the air near the ground called?", "Mist", "Smoke", "Dust"],
+        ja: ["地面の近くの空気中に小さな水のつぶがうかんでいるのは？", "もや", "けむり", "ほこり"],
+      },
+      {
+        en: ["Which of these can a magnet pick up?", "An iron nail", "A glass bead", "A wooden spoon"],
+        ja: ["じしゃくにくっつくのは？", "鉄のくぎ", "ガラスのビーズ", "木のスプーン"],
+      },
+      {
+        en: ["Which is the smallest amount of time?", "90 seconds", "2 minutes", "Half an hour"],
+        ja: ["この中でいちばん短い時間は？", "90秒", "2分", "30分"],
+      },
+      {
+        en: ["A scarf repeats red, blue, green. What colour is stripe 5?", "Blue", "Green", "Red"],
+        ja: ["赤、青、緑の順にくり返すしまもようのマフラー。5本目は何色？", "青", "緑", "赤"],
+      },
+      {
+        en: ["Which of these is the plural of mouse?", "Mice", "Meese", "Mouse"],
+        ja: ["英語でネズミを表す「mouse」の複数形は？", "mice", "meese", "mouse"],
+      },
+      {
+        en: ["What do plants take in from sunlight?", "Energy", "Water", "Soil"],
+        ja: ["植物が太陽の光から受け取るものは？", "エネルギー", "水", "土"],
+      },
+      {
+        space: true,
+        en: ["What is one third of 15 stars?", "5 stars", "3 stars", "6 stars"],
+        ja: ["星15個の3分の1は？", "星5個", "星3個", "星6個"],
+      },
+    ],
+    6: [
+      {
+        en: ["Which word can follow snow and come before room?", "Ball", "Man", "Flake"],
+        ja: ["英語の「snow」の後ろにも「room」の前にもつけられる単語は？", "ball", "man", "flake"],
+      },
+      {
+        en: ["Four elves make two toys each. Santa takes three. How many remain?", "5", "6", "11"],
+        ja: ["妖精4人がおもちゃを2個ずつ作ったよ。サンタさんが3個持っていくと、残りは何個？", "5個", "6個", "11個"],
+      },
+      {
+        en: ["How many wheels do two bicycles and one tricycle have?", "7", "8", "6"],
+        ja: ["自転車2台と三輪車1台。車輪は合わせていくつ？", "7つ", "8つ", "6つ"],
+      },
+      {
+        en: ["A sleigh flies for 30 minutes from 8.45. When does it land?", "9.15", "9.30", "9.45"],
+        ja: ["そりが8時45分から30分間飛ぶと、着くのは何時何分？", "9時15分", "9時30分", "9時45分"],
+      },
+      {
+        en: ["How many gloves does Santa need for three pairs plus one spare?", "7", "4", "8"],
+        ja: ["サンタさんが手ぶくろを3組と予備を1まい用意するには、全部で何まい必要？", "7まい", "4まい", "8まい"],
+      },
+      {
+        en: ["Santa is taller than Pip but shorter than Dot. Who is tallest?", "Dot", "Pip", "Santa"],
+        ja: ["サンタさんはピップより背が高く、ドットより低いよ。いちばん背が高いのは？", "ドット", "ピップ", "サンタさん"],
+      },
+      {
+        en: ["If December starts on Monday, which day is 8 December?", "Monday", "Tuesday", "Sunday"],
+        ja: ["12月1日が月曜日なら、12月8日は何曜日？", "月曜日", "火曜日", "日曜日"],
+      },
+      {
+        en: ["A red hat costs 20p more than a 50p scarf. What do both cost?", "£1.20", "70p", "£1.00"],
+        ja: ["赤いぼうしは50ペンスのマフラーより20ペンス高いよ。合わせていくら？", "1ポンド20ペンス", "70ペンス", "1ポンド"],
+      },
+      {
+        en: ["What is half of half a pizza?", "A quarter", "A third", "An eighth"],
+        ja: ["ピザの半分をさらに半分にすると、元の大きさの何分の1？", "4分の1", "3分の1", "8分の1"],
+      },
+      {
+        en: ["Pip is third in a line of eight elves. How many stand behind Pip?", "5", "6", "4"],
+        ja: ["妖精8人が1列に並んで、ピップは前から3番目。後ろに何人いる？", "5人", "6人", "4人"],
+      },
+      {
+        en: ["A train has five carriages. Which one is exactly in the middle?", "Third", "Second", "Fourth"],
+        ja: ["5両の電車で、ちょうど真ん中の車両は前から何両目？", "3両目", "2両目", "4両目"],
+      },
+      {
+        en: ["You need 10 bells. Packs hold 4 bells. How many packs must you buy?", "3", "2", "4"],
+        ja: ["すずが10個必要だよ。4個入りのふくろを最低何ふくろ買えばいい？", "3ふくろ", "2ふくろ", "4ふくろ"],
+      },
+    ],
+  },
+  Medium: {
+    1: [
+      {
+        space: true,
+        en: ["Which force keeps a satellite in orbit around Earth?", "Gravity", "Friction", "Magnetism"],
+        ja: ["人工衛星が地球の周りを回り続けるのは、何の力によるもの？", "重力", "摩擦力", "磁力"],
+      },
+      {
+        space: true,
+        en: ["Which planet lies between Earth and Jupiter in order from the Sun?", "Mars", "Venus", "Saturn"],
+        ja: ["太陽に近い順に並べると、地球と木星の間にある惑星は？", "火星", "金星", "土星"],
+      },
+      {
+        space: true,
+        en: ["What does a light-year measure?", "Distance", "Time", "Brightness"],
+        ja: ["光年は何を表す単位？", "距離", "時間", "明るさ"],
+      },
+      {
+        space: true,
+        en: ["Which planet completes an orbit of the Sun the fastest?", "Mercury", "Venus", "Earth"],
+        ja: ["太陽の周りを最も短い時間で1周する惑星は？", "水星", "金星", "地球"],
+      },
+      {
+        space: true,
+        en: ["Which planet has a giant storm called the Great Red Spot?", "Jupiter", "Neptune", "Saturn"],
+        ja: ["「大赤斑」という巨大な嵐がある惑星は？", "木星", "海王星", "土星"],
+      },
+      {
+        space: true,
+        en: ["A space rock reaches the ground. What is it now called?", "A meteorite", "A meteor", "A meteoroid"],
+        ja: ["宇宙から飛んできた岩石が地上に落ちたら、何と呼ぶ？", "隕石", "流星", "流星物質"],
+      },
+      {
+        space: true,
+        en: ["What do we call the path of a planet around a star?", "An orbit", "An axis", "A phase"],
+        ja: ["惑星が恒星の周りを回るときに通る道筋を何と呼ぶ？", "軌道", "自転軸", "位相"],
+      },
+      {
+        space: true,
+        en: ["What causes most of the tides on Earth?", "The Moon’s gravity", "Earth’s magnetism", "The wind"],
+        ja: ["地球で潮の満ち引きが起こる一番の原因は？", "月の引力", "地球の磁力", "風"],
+      },
+      {
+        space: true,
+        en: ["Which feature of Earth is the main cause of our seasons?", "Its tilted axis", "Its changing speed", "Its magnetic poles"],
+        ja: ["地球に季節の変化がある一番の理由は？", "地軸が傾いているから", "公転の速さが変わるから", "磁極があるから"],
+      },
+      {
+        space: true,
+        en: ["Which of these is a dwarf planet?", "Pluto", "Uranus", "Neptune"],
+        ja: ["次のうち、準惑星はどれ？", "冥王星", "天王星", "海王星"],
+      },
+      {
+        space: true,
+        en: ["What lies between the Sun and Earth during a total solar eclipse?", "The Moon", "Mars", "Venus"],
+        ja: ["皆既日食のとき、太陽と地球の間に入る天体は？", "月", "火星", "金星"],
+      },
+      {
+        space: true,
+        en: ["How far does light travel in 2 seconds at 300,000 km per second?", "600,000 km", "150,000 km", "900,000 km"],
+        ja: ["秒速30万kmの光が2秒間に進む距離は？", "60万km", "15万km", "90万km"],
+      },
+      {
+        en: ["Who wrote ‘A Christmas Carol’?", "Charles Dickens", "Jane Austen", "William Shakespeare"],
+        ja: ["『クリスマス・キャロル』の作者は？", "チャールズ・ディケンズ", "ジェイン・オースティン", "ウィリアム・シェイクスピア"],
+      },
+      {
+        en: ["What is Scrooge’s first name in ‘A Christmas Carol’?", "Ebenezer", "Edmund", "Ezekiel"],
+        ja: ["『クリスマス・キャロル』のスクルージのファーストネームは？", "エベネーザ", "エドマンド", "エゼキエル"],
+      },
+      {
+        en: ["Which word means ‘Christmas’ in the French greeting ‘Joyeux Noël’?", "Noël", "Joyeux", "Hiver"],
+        ja: ["フランス語の「Joyeux Noël」で「クリスマス」を意味する単語は？", "Noël", "Joyeux", "Hiver"],
+      },
+      {
+        en: ["Which language is the Christmas greeting ‘Feliz Navidad’ in?", "Spanish", "French", "Italian"],
+        ja: ["クリスマスの挨拶「Feliz Navidad」は何語？", "スペイン語", "フランス語", "イタリア語"],
+      },
+      {
+        en: ["Santa lands in Sydney on Christmas Day. Which season is it?", "Summer", "Winter", "Spring"],
+        ja: ["クリスマスにサンタがシドニーに到着。現地の季節は？", "夏", "冬", "春"],
+      },
+      {
+        en: ["A carol is in 3/4 time. How many crotchet beats are in a bar?", "3", "4", "6"],
+        ja: ["4分の3拍子のクリスマスの歌。1小節は4分音符いくつ分？", "3つ分", "4つ分", "6つ分"],
+      },
+      {
+        en: ["Which group of instruments includes the trombone?", "Brass", "Woodwind", "Percussion"],
+        ja: ["トロンボーンはどの楽器の仲間？", "金管楽器", "木管楽器", "打楽器"],
+      },
+      {
+        en: ["In music, what does a crescendo tell the choir to do?", "Get louder", "Get faster", "Get quieter"],
+        ja: ["合唱で「クレッシェンド」の指示があったら、どう歌う？", "だんだん大きな声で", "だんだん速く", "だんだん小さな声で"],
+      },
+      {
+        en: ["Which artist painted ‘The Starry Night’?", "Vincent van Gogh", "Claude Monet", "Pablo Picasso"],
+        ja: ["『星月夜』を描いた画家は？", "フィンセント・ファン・ゴッホ", "クロード・モネ", "パブロ・ピカソ"],
+      },
+      {
+        en: ["In a play, what is a long speech by one character called?", "A monologue", "A dialogue", "A prologue"],
+        ja: ["劇で登場人物が一人で語る長いせりふを何と呼ぶ？", "モノローグ", "ダイアローグ", "プロローグ"],
+      },
+      {
+        en: ["Which play features two families called Montague and Capulet?", "Romeo and Juliet", "Macbeth", "Hamlet"],
+        ja: ["モンタギュー家とキャピュレット家が登場する劇は？", "ロミオとジュリエット", "マクベス", "ハムレット"],
+      },
+      {
+        en: ["What type of poem traditionally has 14 lines?", "A sonnet", "A ballad", "A limerick"],
+        ja: ["伝統的に14行で書かれる詩の形式は？", "ソネット", "バラッド", "リメリック"],
+      },
+      {
+        en: ["Which city is the capital of Australia?", "Canberra", "Sydney", "Melbourne"],
+        ja: ["オーストラリアの首都は？", "キャンベラ", "シドニー", "メルボルン"],
+      },
+      {
+        en: ["Which currency would an elf use in Tokyo?", "Yen", "Won", "Yuan"],
+        ja: ["サンタの妖精が東京で買い物をするときに使う通貨は？", "円", "ウォン", "元"],
+      },
+      {
+        en: ["Which language do most people in Brazil speak?", "Portuguese", "Spanish", "French"],
+        ja: ["ブラジルで大多数の人が話す言葉は？", "ポルトガル語", "スペイン語", "フランス語"],
+      },
+      {
+        en: ["Which mountain range separates Spain from France?", "The Pyrenees", "The Alps", "The Andes"],
+        ja: ["スペインとフランスの国境に連なる山脈は？", "ピレネー山脈", "アルプス山脈", "アンデス山脈"],
+      },
+      {
+        en: ["Which line of latitude divides Earth into north and south?", "The Equator", "The Arctic Circle", "The Tropic of Cancer"],
+        ja: ["地球を北半球と南半球に分ける緯線は？", "赤道", "北極圏の境界線", "北回帰線"],
+      },
+      {
+        en: ["What is the latitude of the North Pole?", "90° N", "180° N", "0°"],
+        ja: ["北極点の緯度は？", "北緯90度", "北緯180度", "0度"],
+      },
+      {
+        en: ["Which river runs through Paris?", "The Seine", "The Rhine", "The Danube"],
+        ja: ["パリを流れる川は？", "セーヌ川", "ライン川", "ドナウ川"],
+      },
+      {
+        en: ["A map scale is 1 cm to 5 km. What distance does 3.5 cm show?", "17.5 km", "15.5 km", "12.5 km"],
+        ja: ["地図の1cmが実際の5kmを表すとき、地図の3.5cmは何km？", "17.5km", "15.5km", "12.5km"],
+      },
+      {
+        en: ["What is molten rock called while it is still underground?", "Magma", "Lava", "Ash"],
+        ja: ["地下で溶けている岩石を何と呼ぶ？", "マグマ", "溶岩", "火山灰"],
+      },
+      {
+        en: ["Which layer of Earth lies directly below the crust?", "The mantle", "The inner core", "The outer core"],
+        ja: ["地球の地殻のすぐ下にある層は？", "マントル", "内核", "外核"],
+      },
+      {
+        en: ["Which civilisation built the Colosseum?", "The Romans", "The ancient Greeks", "The Egyptians"],
+        ja: ["コロッセオを建てたのはどの文明の人々？", "古代ローマ人", "古代ギリシャ人", "古代エジプト人"],
+      },
+      {
+        en: ["Which century includes the year 1843?", "19th century", "18th century", "20th century"],
+        ja: ["西暦1843年は何世紀？", "19世紀", "18世紀", "20世紀"],
+      },
+      {
+        en: ["At dawn it is −7°C. The temperature rises by 12°C. What is it now?", "5°C", "−5°C", "19°C"],
+        ja: ["明け方の気温は−7℃。その後12℃上がったら、今は何℃？", "5℃", "−5℃", "19℃"],
+      },
+      {
+        en: ["Which of these numbers is prime?", "37", "39", "51"],
+        ja: ["次のうち、素数はどれ？", "37", "39", "51"],
+      },
+      {
+        en: ["A game costs £24. A voucher saves £6. What percentage is that?", "25%", "20%", "30%"],
+        ja: ["24ポンドのゲームがクーポンで6ポンド引き。何％引き？", "25％", "20％", "30％"],
+      },
+      {
+        en: ["An elf solves 3x + 2 = 17. What is x?", "5", "6", "7"],
+        ja: ["妖精が方程式 3x + 2 = 17 に挑戦。x の値は？", "5", "6", "7"],
+      },
+      {
+        en: ["Which angle is obtuse?", "120°", "80°", "220°"],
+        ja: ["次のうち、鈍角はどれ？", "120°", "80°", "220°"],
+      },
+      {
+        en: ["What is the longest side of a right-angled triangle called?", "Hypotenuse", "Diagonal", "Diameter"],
+        ja: ["直角三角形で一番長い辺を何と呼ぶ？", "斜辺", "対角線", "直径"],
+      },
+      {
+        en: ["What is the square root of 144?", "12", "14", "72"],
+        ja: ["144の正の平方根は？", "12", "14", "72"],
+      },
+      {
+        en: ["Which fraction is equal to 0.375?", "3/8", "3/5", "3/4"],
+        ja: ["0.375と等しい分数は？", "3/8", "3/5", "3/4"],
+      },
+      {
+        en: ["A circular wreath has a diameter of 54 cm. What is its radius?", "27 cm", "108 cm", "81 cm"],
+        ja: ["円形のリースの直径は54cm。半径は？", "27cm", "108cm", "81cm"],
+      },
+      {
+        en: ["Which expression means five more than twice the number of gifts, g?", "2g + 5", "5g + 2", "2(g + 5)"],
+        ja: ["プレゼントの数を g とすると、その2倍より5多い数を表す式は？", "2g + 5", "5g + 2", "2(g + 5)"],
+      },
+      {
+        en: ["What is the mean of these four scores — 4, 6, 9 and 13?", "8", "7", "9"],
+        ja: ["4点、6点、9点、13点の平均点は？", "8点", "7点", "9点"],
+      },
+      {
+        en: ["What is the chance of rolling above 4 on a fair six-sided die?", "1/3", "1/2", "1/6"],
+        ja: ["公平な6面のサイコロを1回振って、4より大きい目が出る確率は？", "1/3", "1/2", "1/6"],
+      },
+      {
+        en: ["What device is used in ‘The snow sparkled like diamonds’?", "Simile", "Metaphor", "Alliteration"],
+        ja: ["「雪がダイヤモンドのように輝いた」に使われている表現技法は？", "直喩", "隠喩", "頭韻法"],
+      },
+      {
+        en: ["‘The moon winked at Santa’ is an example of which device?", "Personification", "Alliteration", "Rhyme"],
+        ja: ["「月がサンタにウインクした」に使われている表現技法は？", "擬人法", "頭韻法", "脚韻"],
+      },
+      {
+        en: ["Which word is the adverb in ‘The sleigh landed gently’?", "Gently", "Landed", "Sleigh"],
+        ja: ["英文「The sleigh landed gently」の副詞はどれ？", "Gently", "Landed", "Sleigh"],
+      },
+      {
+        en: ["Which word is a conjunction in ‘We sang because it snowed’?", "Because", "Sang", "Snowed"],
+        ja: ["英文「We sang because it snowed」の接続詞はどれ？", "Because", "Sang", "Snowed"],
+      },
+      {
+        en: ["Which pair of words are homophones?", "Sleigh and slay", "Snow and glow", "Star and start"],
+        ja: ["発音が同じ英単語の組み合わせは？", "Sleigh と slay", "Snow と glow", "Star と start"],
+      },
+      {
+        en: ["Which spelling is correct?", "Necessary", "Neccessary", "Necesary"],
+        ja: ["「必要な」という意味の英単語の正しいつづりは？", "Necessary", "Neccessary", "Necesary"],
+      },
+      {
+        en: ["Which of these words is a palindrome?", "Radar", "Radial", "Reader"],
+        ja: ["前から読んでも後ろから読んでも同じ英単語は？", "Radar", "Radial", "Reader"],
+      },
+      {
+        en: ["Which phrase uses alliteration?", "Six silver sleighs", "Ice like glass", "Bright as day"],
+        ja: ["単語の先頭の音をそろえる「頭韻法」を使った英語表現は？", "Six silver sleighs", "Ice like glass", "Bright as day"],
+      },
+      {
+        en: ["Which computer part runs the main program instructions?", "CPU", "SSD", "RAM"],
+        ja: ["コンピューターでプログラムの命令を実行する主な部品は？", "CPU", "SSD", "RAM"],
+      },
+      {
+        en: ["How many bits make one byte on a modern computer?", "8", "4", "16"],
+        ja: ["現在のコンピューターで1バイトは何ビット？", "8ビット", "4ビット", "16ビット"],
+      },
+      {
+        en: ["Which file extension usually identifies a sound recording?", "MP3", "JPG", "PNG"],
+        ja: ["録音した音声のファイルによく使われる拡張子は？", "MP3", "JPG", "PNG"],
+      },
+      {
+        en: ["Which of these could be a binary number?", "10110", "10012", "11020"],
+        ja: ["2進数として正しく書けているのはどれ？", "10110", "10012", "11020"],
+      },
+      {
+        en: ["Which gas makes up most of Earth’s atmosphere?", "Nitrogen", "Oxygen", "Carbon dioxide"],
+        ja: ["地球の大気に最も多く含まれる気体は？", "窒素", "酸素", "二酸化炭素"],
+      },
+      {
+        en: ["What is the chemical symbol for gold on Santa’s belt?", "Au", "Ag", "Al"],
+        ja: ["サンタのベルトに使われている金の元素記号は？", "Au", "Ag", "Al"],
+      },
+      {
+        en: ["Which gas do green plants take in for photosynthesis?", "Carbon dioxide", "Oxygen", "Hydrogen"],
+        ja: ["緑色の植物が光合成のために取り込む気体は？", "二酸化炭素", "酸素", "水素"],
+      },
+      {
+        en: ["Which pigment makes holly leaves green?", "Chlorophyll", "Melanin", "Haemoglobin"],
+        ja: ["ヒイラギの葉が緑色に見えるのは、何という色素のおかげ？", "葉緑素", "メラニン", "ヘモグロビン"],
+      },
+      {
+        en: ["Which blood cells carry oxygen round the body?", "Red blood cells", "White blood cells", "Platelets"],
+        ja: ["全身に酸素を運ぶ血液の成分は？", "赤血球", "白血球", "血小板"],
+      },
+      {
+        en: ["Which organs filter waste from the blood to produce urine?", "Kidneys", "Lungs", "Intestines"],
+        ja: ["血液から老廃物を取り除いて尿を作る臓器は？", "腎臓", "肺", "腸"],
+      },
+      {
+        en: ["Which particles in an atom carry a negative charge?", "Electrons", "Protons", "Neutrons"],
+        ja: ["原子を構成する粒子のうち、負の電荷を持つのは？", "電子", "陽子", "中性子"],
+      },
+      {
+        en: ["Which of these has a pH below 7?", "Lemon juice", "Pure water at 25°C", "Soapy water"],
+        ja: ["次のうち、pHが7より小さいのはどれ？", "レモン汁", "25℃の純水", "石けん水"],
+      },
+      {
+        en: ["What is the unit of electric current?", "Ampere", "Volt", "Watt"],
+        ja: ["電流の単位は？", "アンペア", "ボルト", "ワット"],
+      },
+      {
+        en: ["When ice changes straight into water vapour, what is it called?", "Sublimation", "Condensation", "Melting"],
+        ja: ["氷が直接水蒸気に変わる現象を何と呼ぶ？", "昇華", "凝結", "融解"],
+      },
+      {
+        en: ["Which force slows a sled as it slides across rough snow?", "Friction", "Upthrust", "Tension"],
+        ja: ["でこぼこの雪の上を滑るそりの速度を落とす力は？", "摩擦力", "浮力", "張力"],
+      },
+      {
+        en: ["What type of energy does a moving sleigh have due to its speed?", "Kinetic energy", "Chemical energy", "Elastic energy"],
+        ja: ["走っているそりが、その速さによって持つエネルギーは？", "運動エネルギー", "化学エネルギー", "弾性エネルギー"],
+      },
+    ],
+    2: [
+      {
+        space: true,
+        en: ["What type of galaxy is the Milky Way?", "A spiral galaxy", "An elliptical galaxy", "An irregular galaxy"],
+        ja: ["天の川銀河はどの種類の銀河？", "渦巻銀河", "楕円銀河", "不規則銀河"],
+      },
+      {
+        space: true,
+        en: ["Why is there no sound between two spacewalkers in a vacuum?", "No medium for sound", "Too little gravity", "Too much sunlight"],
+        ja: ["真空の宇宙で、船外活動中の2人に互いの声が直接届かない理由は？", "音を伝える物質がないから", "重力が弱すぎるから", "太陽の光が強すぎるから"],
+      },
+      {
+        space: true,
+        en: ["The asteroid belt lies mainly between the orbits of which planets?", "Mars and Jupiter", "Earth and Mars", "Jupiter and Saturn"],
+        ja: ["小惑星帯の大部分は、どの惑星とどの惑星の軌道の間にある？", "火星と木星", "地球と火星", "木星と土星"],
+      },
+      {
+        space: true,
+        en: ["Which planet is hotter on average at its surface than Mercury?", "Venus", "Earth", "Mars"],
+        ja: ["表面の平均温度が水星より高い惑星は？", "金星", "地球", "火星"],
+      },
+      {
+        space: true,
+        en: ["A planet rotates once in 12 hours. How far does it turn in one hour?", "30°", "15°", "45°"],
+        ja: ["12時間で1回自転する惑星は、1時間で何度回転する？", "30°", "15°", "45°"],
+      },
+      {
+        space: true,
+        en: ["What is happening to the lit part we see as the Moon waxes?", "It is growing", "It is shrinking", "It is unchanged"],
+        ja: ["月が満月に近づくと、地球から見える明るい部分はどうなる？", "大きくなる", "小さくなる", "変わらない"],
+      },
+      {
+        en: ["Which composer wrote the music for ‘The Nutcracker’?", "Tchaikovsky", "Mozart", "Chopin"],
+        ja: ["バレエ『くるみ割り人形』の音楽を作曲したのは？", "チャイコフスキー", "モーツァルト", "ショパン"],
+      },
+      {
+        en: ["In ‘A Christmas Carol’, whose ghost warns Scrooge of three spirits?", "Jacob Marley", "Bob Cratchit", "Tiny Tim"],
+        ja: ["『クリスマス・キャロル』で、3人の精霊が来るとスクルージに告げた幽霊は？", "ジェイコブ・マーリー", "ボブ・クラチット", "タイニー・ティム"],
+      },
+      {
+        en: ["What marks the day with the fewest hours of daylight each year?", "Winter solstice", "Autumn equinox", "Summer solstice"],
+        ja: ["1年で昼の時間が最も短い日を何と呼ぶ？", "冬至", "秋分", "夏至"],
+      },
+      {
+        en: ["Which Latin number gave December its name?", "Ten", "Twelve", "Nine"],
+        ja: ["英語の12月「December」の語源は、ラテン語でどの数を表す言葉？", "10", "12", "9"],
+      },
+      {
+        en: ["An elf plays a note at 440 Hz. What frequency is one octave higher?", "880 Hz", "660 Hz", "220 Hz"],
+        ja: ["妖精が440Hzの音を出した。1オクターブ高い音の周波数は？", "880Hz", "660Hz", "220Hz"],
+      },
+      {
+        en: ["In music, what does the direction ‘piano’ mean?", "Play softly", "Play quickly", "Play smoothly"],
+        ja: ["音楽の強弱記号「ピアノ」はどんな演奏を指示する？", "弱く演奏する", "速く演奏する", "滑らかに演奏する"],
+      },
+      {
+        en: ["A sled covers 450 m in 30 seconds. What is its average speed?", "15 m/s", "12 m/s", "18 m/s"],
+        ja: ["そりが30秒で450m進んだ。平均の速さは？", "15m/s", "12m/s", "18m/s"],
+      },
+      {
+        en: ["Which number is both a square and a cube?", "64", "36", "81"],
+        ja: ["平方数でもあり、立方数でもあるのはどれ？", "64", "36", "81"],
+      },
+      {
+        en: ["Which equation has the solution x = −3?", "2x + 7 = 1", "3x − 1 = 8", "4x + 3 = 15"],
+        ja: ["解が x = −3 になる方程式は？", "2x + 7 = 1", "3x − 1 = 8", "4x + 3 = 15"],
+      },
+      {
+        en: ["A triangular flag has angles of 42° and 63°. Find its third angle.", "75°", "85°", "105°"],
+        ja: ["三角形の旗の2つの角が42°と63°。残りの角は何度？", "75°", "85°", "105°"],
+      },
+      {
+        en: ["Red and green lights are in a 2 to 3 ratio. How many of 40 are red?", "16", "24", "20"],
+        ja: ["赤と緑のライトの数の比は2対3。全部で40個なら赤は何個？", "16個", "24個", "20個"],
+      },
+      {
+        en: ["How many different orders can three distinct baubles hang in a row?", "6", "9", "3"],
+        ja: ["異なる3つのクリスマス飾りを横一列につるすと、並べ方は何通り？", "6通り", "9通り", "3通り"],
+      },
+      {
+        en: ["A £60 gift rises in price by £12. What is the percentage increase?", "20%", "12%", "25%"],
+        ja: ["60ポンドのプレゼントが12ポンド値上がりした。何％の値上がり？", "20％", "12％", "25％"],
+      },
+      {
+        en: ["What is the area of a triangular sail 8 m wide and 5 m high?", "20 m²", "40 m²", "13 m²"],
+        ja: ["底辺が8m、高さが5mの三角形の帆の面積は？", "20m²", "40m²", "13m²"],
+      },
+      {
+        en: ["How many edges does a triangular prism have?", "9", "6", "12"],
+        ja: ["三角柱の辺は全部で何本？", "9本", "6本", "12本"],
+      },
+      {
+        en: ["If x = −4, what is x² + 2x?", "8", "24", "−24"],
+        ja: ["x = −4 のとき、x² + 2x の値は？", "8", "24", "−24"],
+      },
+      {
+        en: ["What is the median of 4, 13, 7, 10 and 2?", "7", "4", "10"],
+        ja: ["4、13、7、10、2の中央値は？", "7", "4", "10"],
+      },
+      {
+        en: ["An elf writes 110 in binary. What is its value in decimal?", "6", "5", "7"],
+        ja: ["妖精が2進数で「110」と書いた。10進数で表すと？", "6", "5", "7"],
+      },
+      {
+        en: ["Which blood vessels normally carry blood away from the heart?", "Arteries", "Veins", "Capillaries"],
+        ja: ["心臓から血液を送り出す側の血管は？", "動脈", "静脈", "毛細血管"],
+      },
+      {
+        en: ["Which part of a human cell contains most of its DNA?", "Nucleus", "Ribosome", "Cell membrane"],
+        ja: ["ヒトの細胞で、DNAの大部分がある場所は？", "核", "リボソーム", "細胞膜"],
+      },
+      {
+        en: ["Which compound has one carbon atom and two oxygen atoms?", "Carbon dioxide", "Carbon monoxide", "Calcium oxide"],
+        ja: ["炭素原子1個と酸素原子2個でできた化合物は？", "二酸化炭素", "一酸化炭素", "酸化カルシウム"],
+      },
+      {
+        en: ["What does a catalyst reduce to speed up a reaction?", "Activation energy", "Mass of the products", "Number of atoms"],
+        ja: ["触媒は何を小さくすることで化学反応を速める？", "活性化エネルギー", "生成物の質量", "原子の数"],
+      },
+      {
+        space: true,
+        en: ["Which process transfers heat through the vacuum of space?", "Radiation", "Convection", "Conduction"],
+        ja: ["宇宙の真空を通って熱が伝わる仕組みは？", "放射", "対流", "伝導"],
+      },
+      {
+        en: ["Why does a straw look bent as it enters a glass of water?", "Refraction", "Reflection", "Absorption"],
+        ja: ["水の入ったコップに差したストローが曲がって見えるのはなぜ？", "光の屈折", "光の反射", "光の吸収"],
+      },
+      {
+        en: ["Which term describes lines running from pole to pole on a globe?", "Meridians", "Parallels", "Contours"],
+        ja: ["地球儀で北極点と南極点を結ぶ線を何と呼ぶ？", "経線", "緯線", "等高線"],
+      },
+      {
+        en: ["Which of these rivers flows into the Mediterranean Sea?", "The Nile", "The Amazon", "The Thames"],
+        ja: ["地中海に流れ込む川はどれ？", "ナイル川", "アマゾン川", "テムズ川"],
+      },
+      {
+        en: ["Which mountain range runs along the western edge of South America?", "The Andes", "The Rockies", "The Alps"],
+        ja: ["南アメリカ大陸の西端に沿って連なる山脈は？", "アンデス山脈", "ロッキー山脈", "アルプス山脈"],
+      },
+      {
+        en: ["Who is king of the fairies in ‘A Midsummer Night’s Dream’?", "Oberon", "Puck", "Lysander"],
+        ja: ["『夏の夜の夢』に登場する妖精の王は？", "オーベロン", "パック", "ライサンダー"],
+      },
+      {
+        en: ["Which sentence uses the passive voice?", "The gift was wrapped", "I wrapped the gift", "The elf is wrapping"],
+        ja: ["受動態を使っている英文はどれ？", "The gift was wrapped", "I wrapped the gift", "The elf is wrapping"],
+      },
+      {
+        en: ["Which term means an exaggerated statement for effect?", "Hyperbole", "Irony", "Analogy"],
+        ja: ["効果を狙って大げさに言う表現技法は？", "誇張法", "皮肉", "類推"],
+      },
+    ],
+    3: [
+      {
+        space: true,
+        en: ["Light travels at 300,000 km/s. How far does it go in 8 minutes?", "144 million km", "24 million km", "480 million km"],
+        ja: ["光の速さは秒速30万km。8分間に進む距離は？", "1億4400万km", "2400万km", "4億8000万km"],
+      },
+      {
+        space: true,
+        en: ["A lunar eclipse can only occur during which phase of the Moon?", "Full Moon", "New Moon", "First quarter"],
+        ja: ["月食が起こるとき、月の満ち欠けの段階は？", "満月", "新月", "上弦の月"],
+      },
+      {
+        space: true,
+        en: ["What powers the Sun’s core?", "Nuclear fusion", "Nuclear fission", "Combustion"],
+        ja: ["太陽の中心でエネルギーを生み出す反応は？", "核融合", "核分裂", "燃焼"],
+      },
+      {
+        space: true,
+        en: ["Which planet’s axis is tilted so far that it spins on its side?", "Uranus", "Saturn", "Mars"],
+        ja: ["自転軸が大きく傾き、横倒しの状態で自転する惑星は？", "天王星", "土星", "火星"],
+      },
+      {
+        en: ["Which particles do you count to find an element’s atomic number?", "Protons", "Neutrons", "Electrons"],
+        ja: ["元素の原子番号を知るには、どの粒子の数を数える？", "陽子", "中性子", "電子"],
+      },
+      {
+        en: ["Which formula represents sodium chloride in road salt?", "NaCl", "HCl", "KOH"],
+        ja: ["道路の凍結防止に使われる塩化ナトリウムの化学式は？", "NaCl", "HCl", "KOH"],
+      },
+      {
+        en: ["In a series circuit, which quantity is equal through every lamp?", "Current", "Voltage", "Resistance"],
+        ja: ["電球を直列につないだ回路で、どの電球でも同じになるのは？", "電流", "電圧", "抵抗"],
+      },
+      {
+        en: ["A 12 V battery powers a 4 Ω lamp. What current passes through it?", "3 A", "48 A", "0.33 A"],
+        ja: ["12Vの電池に抵抗が4Ωの電球をつないだ。電流の大きさは？", "3A", "48A", "0.33A"],
+      },
+      {
+        en: ["A 4 kg sleigh accelerates at 3 m/s². What is the net force?", "12 N", "7 N", "1.33 N"],
+        ja: ["質量4kgのそりが3m/s²で加速する。そりに働く合力の大きさは？", "12N", "7N", "1.33N"],
+      },
+      {
+        en: ["Which part of the eye adjusts the size of the pupil?", "Iris", "Cornea", "Retina"],
+        ja: ["目の中で瞳孔の大きさを調節する部分は？", "虹彩", "角膜", "網膜"],
+      },
+      {
+        en: ["Which plant vessels carry water up a Christmas tree?", "Xylem", "Phloem", "Stomata"],
+        ja: ["クリスマスツリーの根から水を吸い上げる通り道は？", "木部", "師部", "気孔"],
+      },
+      {
+        en: ["Which organ produces the hormone insulin?", "Pancreas", "Liver", "Thyroid"],
+        ja: ["インスリンというホルモンを作る臓器は？", "すい臓", "肝臓", "甲状腺"],
+      },
+      {
+        en: ["Which type of cell division makes identical copies for growth?", "Mitosis", "Meiosis", "Fertilisation"],
+        ja: ["体の成長のために同じ遺伝情報を持つ細胞を作る分裂は？", "体細胞分裂", "減数分裂", "受精"],
+      },
+      {
+        en: ["Which figure of speech pairs opposites, as in ‘deafening silence’?", "Oxymoron", "Onomatopoeia", "Euphemism"],
+        ja: ["「耳をつんざく静けさ」のように、相反する言葉を組み合わせる技法は？", "撞着語法", "擬音語", "婉曲表現"],
+      },
+      {
+        en: ["Which word means a story that represents a deeper message?", "Allegory", "Monologue", "Biography"],
+        ja: ["物語を通じて、その奥にある別の意味を伝える表現は？", "寓意（アレゴリー）", "独白", "伝記"],
+      },
+      {
+        en: ["What is the slope of the line through (2, 3) and (4, 9)?", "3", "2", "6"],
+        ja: ["2点 (2, 3) と (4, 9) を通る直線の傾きは？", "3", "2", "6"],
+      },
+      {
+        en: ["What is the sum of the interior angles of a hexagon?", "720°", "540°", "900°"],
+        ja: ["六角形の内角の和は？", "720°", "540°", "900°"],
+      },
+      {
+        en: ["The area of a square gift tag is 81 cm². What is its perimeter?", "36 cm", "18 cm", "27 cm"],
+        ja: ["正方形のギフトタグの面積は81cm²。周りの長さは？", "36cm", "18cm", "27cm"],
+      },
+      {
+        en: ["What is the probability of two heads in two fair coin tosses?", "1/4", "1/3", "1/2"],
+        ja: ["公平なコインを2回投げて、2回とも表が出る確率は？", "1/4", "1/3", "1/2"],
+      },
+      {
+        en: ["Which fraction is closest to 0.7?", "5/7", "2/3", "3/4"],
+        ja: ["0.7に最も近い分数は？", "5/7", "2/3", "3/4"],
+      },
+      {
+        en: ["An elf buys a £40 toy at 15% off. How much does the elf pay?", "£34", "£36", "£25"],
+        ja: ["妖精が40ポンドのおもちゃを15％引きで買った。支払った金額は？", "34ポンド", "36ポンド", "25ポンド"],
+      },
+      {
+        en: ["A wreath has a radius of 5 cm. What is its circumference?", "10π cm", "25π cm", "5π cm"],
+        ja: ["半径5cmの円形リースの円周は？", "10π cm", "25π cm", "5π cm"],
+      },
+      {
+        en: ["A rocket flies at 72 km/h. How many metres is that per second?", "20", "12", "24"],
+        ja: ["時速72kmで飛ぶロケットは、1秒で何m進む？", "20m", "12m", "24m"],
+      },
+      {
+        en: ["What is the smallest integer that satisfies 3x − 2 > 10?", "5", "4", "3"],
+        ja: ["3x − 2 > 10 を満たす最小の整数は？", "5", "4", "3"],
+      },
+    ],
+    6: [
+      {
+        en: ["A £50 gift rises by 20%, then falls by 20%. What does it cost now?", "£48", "£50", "£46"],
+        ja: ["50ポンドのプレゼントが20％値上がりし、その後20％値下がり。今の値段は？", "48ポンド", "50ポンド", "46ポンド"],
+      },
+      {
+        en: ["How many different pairs can Santa make from 6 reindeer?", "15", "30", "12"],
+        ja: ["サンタが6頭のトナカイから2頭を選ぶとき、組み合わせは何通り？", "15通り", "30通り", "12通り"],
+      },
+      {
+        en: ["Two fair dice roll together. What is the chance of a total of 7?", "1/6", "1/12", "1/11"],
+        ja: ["公平なサイコロを2個同時に振って、目の合計が7になる確率は？", "1/6", "1/12", "1/11"],
+      },
+      {
+        en: ["Bells ring every 12 and 18 seconds. Both ring now. When next together?", "In 36 seconds", "In 30 seconds", "In 72 seconds"],
+        ja: ["12秒ごとと18秒ごとに鳴る2つの鈴が今一緒に鳴った。次にそろうのは？", "36秒後", "30秒後", "72秒後"],
+      },
+      {
+        en: ["A gift cube doubles in side length. How does the volume change?", "8 times as large", "6 times as large", "4 times as large"],
+        ja: ["立方体のプレゼントの一辺を2倍にすると、体積は何倍になる？", "8倍", "6倍", "4倍"],
+      },
+      {
+        space: true,
+        en: ["A probe is 5 light-seconds away. How long for a radar signal and echo?", "10 seconds", "5 seconds", "25 seconds"],
+        ja: ["5光秒離れた探査機までレーダーの電波が往復するのにかかる時間は？", "10秒", "5秒", "25秒"],
+      },
+      {
+        en: ["Which expression equals (x + 3)(x − 3)?", "x² − 9", "x² + 9", "x² − 6x + 9"],
+        ja: ["(x + 3)(x − 3) を展開すると？", "x² − 9", "x² + 9", "x² − 6x + 9"],
+      },
+      {
+        en: ["If all elves sing and no singers skate, which must be true?", "No elves skate", "All skaters sing", "Only elves sing"],
+        ja: ["妖精は全員歌い、歌う人は誰もスケートをしない。必ず正しいのは？", "妖精は誰もスケートをしない", "スケートをする人は全員歌う", "歌うのは妖精だけ"],
+      },
+      {
+        en: ["A clock reads 3.30. What is the smaller angle between the hands?", "75°", "90°", "60°"],
+        ja: ["時計が3時30分を指している。長針と短針が作る小さい方の角は？", "75°", "90°", "60°"],
+      },
+      {
+        space: true,
+        en: ["A star’s light shifts to longer wavelengths. What is this called?", "Redshift", "Blueshift", "Refraction"],
+        ja: ["星の光が長い波長の方へずれる現象は？", "赤方偏移", "青方偏移", "屈折"],
+      },
+      {
+        en: ["Why does metal feel colder than wood if both are at 0°C?", "Faster heat transfer", "Less thermal energy", "Lower melting point"],
+        ja: ["同じ0℃でも金属の方が木より冷たく感じるのはなぜ？", "熱が速く伝わるから", "熱エネルギーが少ないから", "融点が低いから"],
+      },
+      {
+        en: ["A sleigh flies 5 km east, then 12 km north. How far from the start?", "13 km", "17 km", "15 km"],
+        ja: ["そりが東に5km、次に北に12km飛んだ。出発点からの直線距離は？", "13km", "17km", "15km"],
+      },
+    ],
+  },
+  Hard: {
+    1: [
+      {
+        en: ["Which spice in mulled wine comes from dried flower buds?", "Cloves", "Cinnamon", "Nutmeg"],
+        ja: ["ホットワインに使う香辛料で、花のつぼみを乾燥させたものは？", "クローブ", "シナモン", "ナツメグ"],
+      },
+      {
+        en: ["Which Italian Christmas bread traditionally comes from Milan?", "Panettone", "Pandoro", "Panforte"],
+        ja: ["ミラノ発祥のイタリアのクリスマスパンは？", "パネトーネ", "パンドーロ", "パンフォルテ"],
+      },
+      {
+        en: ["Which Christmas plant takes water from the branches of a host tree?", "Mistletoe", "Poinsettia", "Holly"],
+        ja: ["クリスマスを彩る植物で、寄生した木の枝から水分を吸うのは？", "ヤドリギ", "ポインセチア", "ヒイラギ"],
+      },
+      {
+        en: ["What is the surname of Scrooge’s clerk in ‘A Christmas Carol’?", "Cratchit", "Marley", "Fezziwig"],
+        ja: ["『クリスマス・キャロル』でスクルージの下で働く事務員の姓は？", "クラチット", "マーレイ", "フェジウィッグ"],
+      },
+      {
+        en: ["Which composer wrote the oratorio ‘Messiah’?", "Handel", "Haydn", "Bach"],
+        ja: ["オラトリオ『メサイア』を作曲したのは？", "ヘンデル", "ハイドン", "バッハ"],
+      },
+      {
+        en: ["Which instrument gives the Sugar Plum Fairy her bell-like tune?", "Celesta", "Harpsichord", "Bassoon"],
+        ja: ["「金平糖の精の踊り」で鈴のような音色の旋律を奏でる楽器は？", "チェレスタ", "チェンバロ", "ファゴット"],
+      },
+      {
+        en: ["Which chemical element has the symbol Sn?", "Tin", "Silver", "Sodium"],
+        ja: ["元素記号が Sn の元素は？", "スズ", "銀", "ナトリウム"],
+      },
+      {
+        en: ["Which country gave the world the Christmas song ‘Silent Night’?", "Austria", "Germany", "Switzerland"],
+        ja: ["クリスマスの歌「きよしこの夜」が生まれた国は？", "オーストリア", "ドイツ", "スイス"],
+      },
+      {
+        en: ["Which festive spice comes from the seed of the same fruit as mace?", "Nutmeg", "Cardamom", "Allspice"],
+        ja: ["香辛料のメースと同じ果実の種から作る香辛料は？", "ナツメグ", "カルダモン", "オールスパイス"],
+      },
+      {
+        en: ["Which author wrote ‘The Snow Queen’?", "H. C. Andersen", "Oscar Wilde", "Brothers Grimm"],
+        ja: ["童話『雪の女王』の作者は？", "アンデルセン", "オスカー・ワイルド", "グリム兄弟"],
+      },
+      {
+        en: ["The winter solstice in London is which event in Sydney?", "Summer solstice", "Autumn equinox", "Spring equinox"],
+        ja: ["ロンドンが冬至の日、シドニーでは何の日？", "夏至", "秋分", "春分"],
+      },
+      {
+        en: ["A £60 tree costs £45 in the sale. What was the discount?", "25%", "15%", "33⅓%"],
+        ja: ["60ポンドのツリーがセールで45ポンドに。割引率は？", "25%", "15%", "33⅓%"],
+      },
+      {
+        space: true,
+        en: ["Which planet takes longer to spin once than to orbit the Sun?", "Venus", "Mercury", "Uranus"],
+        ja: ["太陽を一周するより自転を一回する方が長くかかる惑星は？", "金星", "水星", "天王星"],
+      },
+      {
+        space: true,
+        en: ["Which moon of Saturn has a thick nitrogen atmosphere?", "Titan", "Europa", "Triton"],
+        ja: ["窒素を主成分とする厚い大気を持つ土星の衛星は？", "タイタン", "エウロパ", "トリトン"],
+      },
+      {
+        space: true,
+        en: ["What is the Sun’s visible surface called?", "Photosphere", "Chromosphere", "Corona"],
+        ja: ["太陽の目に見える表面を何という？", "光球", "彩層", "コロナ"],
+      },
+      {
+        space: true,
+        en: ["Which constellation contains the bright star Betelgeuse?", "Orion", "Cygnus", "Taurus"],
+        ja: ["明るい星ベテルギウスがある星座は？", "オリオン座", "はくちょう座", "おうし座"],
+      },
+      {
+        space: true,
+        en: ["Which planet has moons called Phobos and Deimos?", "Mars", "Neptune", "Uranus"],
+        ja: ["フォボスとダイモスを衛星に持つ惑星は？", "火星", "海王星", "天王星"],
+      },
+      {
+        space: true,
+        en: ["Which force holds the Sun together against outward pressure?", "Gravity", "Magnetism", "Friction"],
+        ja: ["太陽が内側からの圧力で広がらないように引き留める力は？", "重力", "磁力", "摩擦力"],
+      },
+      {
+        space: true,
+        en: ["Which of these planets has no natural moons?", "Venus", "Mars", "Neptune"],
+        ja: ["このうち、天然の衛星を持たない惑星は？", "金星", "火星", "海王星"],
+      },
+      {
+        space: true,
+        en: ["Which star is nearest to the Sun?", "Proxima Centauri", "Sirius", "Vega"],
+        ja: ["太陽に最も近い恒星は？", "プロキシマ・ケンタウリ", "シリウス", "ベガ"],
+      },
+      {
+        space: true,
+        en: ["What is the main gas in the atmosphere of Venus?", "Carbon dioxide", "Nitrogen", "Methane"],
+        ja: ["金星の大気の主成分は？", "二酸化炭素", "窒素", "メタン"],
+      },
+      {
+        space: true,
+        en: ["Which Apollo mission first carried people into orbit around the Moon?", "Apollo 8", "Apollo 10", "Apollo 11"],
+        ja: ["人類を初めて月の周回軌道に乗せたのはアポロ何号？", "8号", "10号", "11号"],
+      },
+      {
+        space: true,
+        en: ["Which planet has a moon called Ganymede?", "Jupiter", "Uranus", "Neptune"],
+        ja: ["ガニメデを衛星に持つ惑星は？", "木星", "天王星", "海王星"],
+      },
+      {
+        space: true,
+        en: ["Which is the largest object in the main asteroid belt?", "Ceres", "Vesta", "Eris"],
+        ja: ["火星と木星の間の小惑星帯で最大の天体は？", "ケレス", "ベスタ", "エリス"],
+      },
+      {
+        en: ["Which molecule carries amino acids to the ribosome?", "Transfer RNA", "Messenger RNA", "Ribosomal RNA"],
+        ja: ["アミノ酸をリボソームまで運ぶ分子は？", "転移RNA", "伝令RNA", "リボソームRNA"],
+      },
+      {
+        en: ["What is the SI unit of electrical resistance?", "Ohm", "Ampere", "Volt"],
+        ja: ["電気抵抗を表す国際単位系（SI）の単位は？", "オーム", "アンペア", "ボルト"],
+      },
+      {
+        en: ["What is the atomic number of carbon?", "6", "12", "14"],
+        ja: ["炭素の原子番号は？", "6", "12", "14"],
+      },
+      {
+        en: ["Which part of the brain helps coordinate movement and balance?", "Cerebellum", "Hippocampus", "Hypothalamus"],
+        ja: ["運動の調整や体のバランスの維持に関わる脳の部位は？", "小脳", "海馬", "視床下部"],
+      },
+      {
+        en: ["Which blood component forms a plug to seal a damaged vessel?", "Platelets", "Red blood cells", "White blood cells"],
+        ja: ["傷ついた血管に集まって栓を作る血液成分は？", "血小板", "赤血球", "白血球"],
+      },
+      {
+        en: ["Which element is central to a chlorophyll molecule?", "Magnesium", "Iron", "Calcium"],
+        ja: ["葉緑素の分子の中心にある元素は？", "マグネシウム", "鉄", "カルシウム"],
+      },
+      {
+        en: ["Which particle has the same mass as an electron but opposite charge?", "Positron", "Proton", "Neutron"],
+        ja: ["電子と同じ質量で、電荷の符号が逆の粒子は？", "陽電子", "陽子", "中性子"],
+      },
+      {
+        en: ["Which gas is most abundant in dry air after nitrogen and oxygen?", "Argon", "Carbon dioxide", "Neon"],
+        ja: ["乾燥した空気中で窒素、酸素に次いで多い気体は？", "アルゴン", "二酸化炭素", "ネオン"],
+      },
+      {
+        en: ["What kind of rock forms when limestone undergoes metamorphism?", "Marble", "Slate", "Granite"],
+        ja: ["石灰岩が変成作用を受けると何になる？", "大理石", "粘板岩", "花崗岩"],
+      },
+      {
+        en: ["Which change of state releases heat to the surroundings?", "Condensation", "Melting", "Evaporation"],
+        ja: ["周囲に熱を放出する状態変化は？", "凝縮", "融解", "蒸発"],
+      },
+      {
+        en: ["Which colour has the shortest wavelength in the visible spectrum?", "Violet", "Green", "Red"],
+        ja: ["可視光の中で波長が最も短い色は？", "紫", "緑", "赤"],
+      },
+      {
+        en: ["Which of these units measures electric charge?", "Coulomb", "Farad", "Watt"],
+        ja: ["電荷の量を表す単位は？", "クーロン", "ファラド", "ワット"],
+      },
+      {
+        en: ["Which mountains traditionally mark part of Europe’s border with Asia?", "Urals", "Andes", "Alps"],
+        ja: ["ヨーロッパとアジアの境界の一部とされる山脈は？", "ウラル山脈", "アンデス山脈", "アルプス山脈"],
+      },
+      {
+        en: ["Which of these cities lies furthest north?", "Edinburgh", "Dublin", "Copenhagen"],
+        ja: ["このうち、最も北に位置する都市は？", "エディンバラ", "ダブリン", "コペンハーゲン"],
+      },
+      {
+        en: ["Which river flows through Vienna, Bratislava and Budapest?", "Danube", "Rhine", "Vistula"],
+        ja: ["ウィーン、ブラチスラバ、ブダペストを流れる川は？", "ドナウ川", "ライン川", "ビスワ川"],
+      },
+      {
+        en: ["Which country contains the ancient city of Petra?", "Jordan", "Egypt", "Türkiye"],
+        ja: ["古代都市ペトラの遺跡がある国は？", "ヨルダン", "エジプト", "トルコ"],
+      },
+      {
+        en: ["Which island is shared by Indonesia, Malaysia and Brunei?", "Borneo", "Sumatra", "Java"],
+        ja: ["インドネシア、マレーシア、ブルネイの3か国にまたがる島は？", "ボルネオ島", "スマトラ島", "ジャワ島"],
+      },
+      {
+        en: ["Which sea lies between Italy and Croatia?", "Adriatic", "Aegean", "Tyrrhenian"],
+        ja: ["イタリアとクロアチアの間にある海は？", "アドリア海", "エーゲ海", "ティレニア海"],
+      },
+      {
+        en: ["Which of these African countries has no coastline?", "Zambia", "Angola", "Mozambique"],
+        ja: ["このうち、海に面していないアフリカの国は？", "ザンビア", "アンゴラ", "モザンビーク"],
+      },
+      {
+        en: ["Which is the largest desert on Earth by area?", "Antarctic Desert", "Sahara", "Arabian Desert"],
+        ja: ["地球上で面積が最も大きい砂漠は？", "南極砂漠", "サハラ砂漠", "アラビア砂漠"],
+      },
+      {
+        en: ["Which of these capitals is south of the equator?", "Nairobi", "Cairo", "Bangkok"],
+        ja: ["このうち、赤道より南にある首都は？", "ナイロビ", "カイロ", "バンコク"],
+      },
+      {
+        en: ["Which country contains the city of Timbuktu?", "Mali", "Niger", "Morocco"],
+        ja: ["都市トンブクトゥがある国は？", "マリ", "ニジェール", "モロッコ"],
+      },
+      {
+        en: ["Which modern country contains most of the Atacama Desert?", "Chile", "Peru", "Argentina"],
+        ja: ["アタカマ砂漠の大部分がある国は？", "チリ", "ペルー", "アルゼンチン"],
+      },
+      {
+        en: ["Which strait separates Alaska from Russia?", "Bering Strait", "Davis Strait", "Denmark Strait"],
+        ja: ["アラスカとロシアを隔てる海峡は？", "ベーリング海峡", "デービス海峡", "デンマーク海峡"],
+      },
+      {
+        en: ["Who painted ‘The Persistence of Memory’, known for its melting clocks?", "Salvador Dalí", "René Magritte", "Joan Miró"],
+        ja: ["溶ける時計で知られる『記憶の固執』を描いたのは？", "サルバドール・ダリ", "ルネ・マグリット", "ジョアン・ミロ"],
+      },
+      {
+        en: ["Which author created the detective Hercule Poirot?", "Agatha Christie", "Dorothy L. Sayers", "Arthur Conan Doyle"],
+        ja: ["名探偵エルキュール・ポアロを生み出した作家は？", "アガサ・クリスティー", "ドロシー・L・セイヤーズ", "アーサー・コナン・ドイル"],
+      },
+      {
+        en: ["Which Shakespeare play features the twins Viola and Sebastian?", "Twelfth Night", "The Tempest", "As You Like It"],
+        ja: ["双子のヴァイオラとセバスチャンが登場するシェイクスピアの戯曲は？", "十二夜", "テンペスト", "お気に召すまま"],
+      },
+      {
+        en: ["Which poet wrote ‘Ode to a Nightingale’?", "John Keats", "Lord Byron", "William Wordsworth"],
+        ja: ["「ナイチンゲールに寄せる頌歌」を書いた詩人は？", "ジョン・キーツ", "バイロン卿", "ウィリアム・ワーズワース"],
+      },
+      {
+        en: ["Which composer wrote the opera ‘The Magic Flute’?", "Mozart", "Beethoven", "Verdi"],
+        ja: ["オペラ『魔笛』を作曲したのは？", "モーツァルト", "ベートーヴェン", "ヴェルディ"],
+      },
+      {
+        en: ["Which artist created the print ‘The Great Wave off Kanagawa’?", "Hokusai", "Hiroshige", "Utamaro"],
+        ja: ["浮世絵『神奈川沖浪裏』を描いたのは？", "葛飾北斎", "歌川広重", "喜多川歌麿"],
+      },
+      {
+        en: ["Which novel opens with the words ‘Call me Ishmael’?", "Moby-Dick", "Treasure Island", "Robinson Crusoe"],
+        ja: ["「私をイシュメールと呼んでくれ」で始まる小説は？", "白鯨", "宝島", "ロビンソン・クルーソー"],
+      },
+      {
+        en: ["What is the relative minor key of C major?", "A minor", "C minor", "E minor"],
+        ja: ["ハ長調の平行短調は？", "イ短調", "ハ短調", "ホ短調"],
+      },
+      {
+        en: ["The word ‘algebra’ comes from which language?", "Arabic", "Greek", "Latin"],
+        ja: ["英語の「algebra」（代数）の語源となった言語は？", "アラビア語", "ギリシャ語", "ラテン語"],
+      },
+      {
+        en: ["In Greek mythology, which craftsman built the Labyrinth on Crete?", "Daedalus", "Hephaestus", "Perseus"],
+        ja: ["ギリシャ神話でクレタ島の迷宮を造った名工は？", "ダイダロス", "ヘパイストス", "ペルセウス"],
+      },
+      {
+        en: ["Which author created the fictional town of Macondo?", "García Márquez", "Jorge Luis Borges", "Isabel Allende"],
+        ja: ["架空の町マコンドを生み出した作家は？", "ガルシア＝マルケス", "ホルヘ・ルイス・ボルヘス", "イサベル・アジェンデ"],
+      },
+      {
+        en: ["Which term describes words that imitate sounds, such as ‘buzz’?", "Onomatopoeia", "Alliteration", "Assonance"],
+        ja: ["「ブンブン」のように音をまねた言葉を何という？", "擬音語", "頭韻", "母音韻"],
+      },
+      {
+        en: ["A sleigh travels 18 km in 12 minutes. What is its average speed?", "90 km/h", "72 km/h", "108 km/h"],
+        ja: ["そりが12分間で18 km進んだ。平均の速さは？", "時速90 km", "時速72 km", "時速108 km"],
+      },
+      {
+        en: ["Two fair coins land together. What is the chance of exactly one head?", "1/2", "1/4", "3/4"],
+        ja: ["偏りのないコインを2枚投げて、ちょうど1枚だけ表が出る確率は？", "1/2", "1/4", "3/4"],
+      },
+      {
+        en: ["Which regular polygon has an exterior angle of 24°?", "15 sides", "12 sides", "18 sides"],
+        ja: ["1つの外角が24°の正多角形は？", "正十五角形", "正十二角形", "正十八角形"],
+      },
+      {
+        en: ["What is the median of 9, 3, 8, 14, 7 and 1?", "7.5", "7", "8"],
+        ja: ["9、3、8、14、7、1の中央値は？", "7.5", "7", "8"],
+      },
+      {
+        en: ["Which of these is a prime number?", "97", "91", "93"],
+        ja: ["このうち、素数はどれ？", "97", "91", "93"],
+      },
+      {
+        en: ["How many different ways can four elves stand in a line?", "24", "16", "12"],
+        ja: ["4人の妖精が一列に並ぶ方法は何通り？", "24通り", "16通り", "12通り"],
+      },
+      {
+        en: ["What is 15% of 240 presents?", "36", "32", "42"],
+        ja: ["プレゼント240個の15%は何個？", "36個", "32個", "42個"],
+      },
+      {
+        en: ["A circle’s radius doubles. What happens to its area?", "It quadruples", "It doubles", "It triples"],
+        ja: ["円の半径を2倍にすると面積はどうなる？", "4倍になる", "2倍になる", "3倍になる"],
+      },
+      {
+        en: ["What is the next term in the Fibonacci sequence 8, 13, 21, 34?", "55", "47", "58"],
+        ja: ["フィボナッチ数列で8、13、21、34の次に来る数は？", "55", "47", "58"],
+      },
+      {
+        en: ["What is the decimal value of the binary number 10110?", "22", "26", "18"],
+        ja: ["2進数の10110を10進数で表すと？", "22", "26", "18"],
+      },
+      {
+        en: ["Which of these Roman numerals represents 490?", "CDXC", "DXC", "CDLX"],
+        ja: ["490を表すローマ数字は？", "CDXC", "DXC", "CDLX"],
+      },
+      {
+        en: ["If 3 raised to the power x is 81, what is x?", "4", "3", "9"],
+        ja: ["3のx乗が81のとき、xの値は？", "4", "3", "9"],
+      },
+    ],
+    2: [
+      {
+        en: ["Which city hosted the first performance of Handel’s ‘Messiah’?", "Dublin", "London", "Vienna"],
+        ja: ["ヘンデルの『メサイア』が初演された都市は？", "ダブリン", "ロンドン", "ウィーン"],
+      },
+      {
+        en: ["What is a poinsettia’s bright red bract?", "A modified leaf", "A flower bud", "A seed pod"],
+        ja: ["ポインセチアの鮮やかな赤い苞（ほう）の正体は？", "葉が変化したもの", "花のつぼみ", "種のさや"],
+      },
+      {
+        en: ["Which writer gave us the original story behind ‘The Nutcracker’?", "E. T. A. Hoffmann", "Hans C. Andersen", "Charles Perrault"],
+        ja: ["『くるみ割り人形』の原作を書いたのは？", "E・T・A・ホフマン", "アンデルセン", "シャルル・ペロー"],
+      },
+      {
+        en: ["Who wrote the poem that became ‘In the Bleak Midwinter’?", "Christina Rossetti", "Emily Dickinson", "Elizabeth Bishop"],
+        ja: ["聖歌「In the Bleak Midwinter」の基になった詩を書いたのは？", "クリスティーナ・ロセッティ", "エミリー・ディキンソン", "エリザベス・ビショップ"],
+      },
+      {
+        en: ["Which reindeer has the same name as the German word for thunder?", "Donner", "Blitzen", "Comet"],
+        ja: ["ドイツ語で「雷」を意味する名前のトナカイは？", "ドンナー", "ブリッツェン", "コメット"],
+      },
+      {
+        en: ["What does the word ‘advent’ mean in its original Latin sense?", "Arrival", "Preparation", "Expectation"],
+        ja: ["「アドベント」の語源となったラテン語の意味は？", "到来", "準備", "期待"],
+      },
+      {
+        space: true,
+        en: ["What is the name for the point in Earth’s orbit nearest the Sun?", "Perihelion", "Perigee", "Aphelion"],
+        ja: ["地球の公転軌道で太陽に最も近い点を何という？", "近日点", "近地点", "遠日点"],
+      },
+      {
+        space: true,
+        en: ["Which planet was predicted mathematically before its discovery?", "Neptune", "Uranus", "Saturn"],
+        ja: ["発見に先立ち、数学的な計算で存在が予測された惑星は？", "海王星", "天王星", "土星"],
+      },
+      {
+        space: true,
+        en: ["Which constellation contains the North Star, Polaris?", "Ursa Minor", "Ursa Major", "Cassiopeia"],
+        ja: ["現在の北極星ポラリスがある星座は？", "こぐま座", "おおぐま座", "カシオペヤ座"],
+      },
+      {
+        space: true,
+        en: ["What is the final stellar remnant expected for our Sun?", "White dwarf", "Neutron star", "Black hole"],
+        ja: ["太陽が寿命を迎えた後、最終的に残ると考えられている天体は？", "白色矮星", "中性子星", "ブラックホール"],
+      },
+      {
+        space: true,
+        en: ["What causes most of the green glow of the northern lights?", "Atomic oxygen", "Hydrogen", "Helium"],
+        ja: ["オーロラの緑色の光の主な発生源は？", "酸素原子", "水素", "ヘリウム"],
+      },
+      {
+        space: true,
+        en: ["Which spacecraft was first to enter interstellar space?", "Voyager 1", "Voyager 2", "Pioneer 10"],
+        ja: ["初めて恒星間空間に到達した探査機は？", "ボイジャー1号", "ボイジャー2号", "パイオニア10号"],
+      },
+      {
+        en: ["What do we call ground frozen for at least two consecutive years?", "Permafrost", "Pack ice", "Firn"],
+        ja: ["2年以上連続して凍ったままの地盤を何という？", "永久凍土", "流氷", "フィルン"],
+      },
+      {
+        en: ["Which organelle packages proteins for export from a cell?", "Golgi apparatus", "Lysosome", "Nucleolus"],
+        ja: ["細胞の外に送り出すタンパク質を包む細胞小器官は？", "ゴルジ体", "リソソーム", "核小体"],
+      },
+      {
+        en: ["Which element has the highest atomic number here?", "Platinum", "Silver", "Copper"],
+        ja: ["このうち、原子番号が最も大きい元素は？", "白金", "銀", "銅"],
+      },
+      {
+        en: ["What is the chemical formula for bicarbonate of soda?", "NaHCO₃", "Na₂CO₃", "CaCO₃"],
+        ja: ["重曹の化学式は？", "NaHCO₃", "Na₂CO₃", "CaCO₃"],
+      },
+      {
+        en: ["Which law links gas pressure to volume at constant temperature?", "Boyle’s law", "Charles’s law", "Ohm’s law"],
+        ja: ["温度が一定のとき、気体の圧力と体積の関係を示す法則は？", "ボイルの法則", "シャルルの法則", "オームの法則"],
+      },
+      {
+        space: true,
+        en: ["What is the term for a star that suddenly brightens as it explodes?", "Supernova", "Red giant", "Pulsar"],
+        ja: ["星が爆発して急激に明るくなる現象を何という？", "超新星", "赤色巨星", "パルサー"],
+      },
+      {
+        en: ["Which language family includes Finnish and Hungarian?", "Uralic", "Indo-European", "Turkic"],
+        ja: ["フィンランド語とハンガリー語が属する語族は？", "ウラル語族", "インド・ヨーロッパ語族", "テュルク語族"],
+      },
+      {
+        en: ["Which artist sculpted the marble ‘David’ in Florence’s Accademia?", "Michelangelo", "Donatello", "Bernini"],
+        ja: ["フィレンツェのアカデミア美術館にある大理石の『ダビデ像』の作者は？", "ミケランジェロ", "ドナテッロ", "ベルニーニ"],
+      },
+      {
+        en: ["Which modernist novel follows Leopold Bloom around Dublin?", "Ulysses", "Mrs Dalloway", "The Trial"],
+        ja: ["ダブリンを歩くレオポルド・ブルームを描いたモダニズム小説は？", "ユリシーズ", "ダロウェイ夫人", "審判"],
+      },
+      {
+        en: ["What is the interval of six semitones called in music?", "Tritone", "Perfect fifth", "Major third"],
+        ja: ["半音6つ分の音程を何という？", "三全音", "完全五度", "長三度"],
+      },
+      {
+        en: ["Which of these scripts appears on the Rosetta Stone?", "Demotic", "Cuneiform", "Linear B"],
+        ja: ["ロゼッタ・ストーンに刻まれた文字はどれ？", "デモティック（民衆文字）", "くさび形文字", "線文字B"],
+      },
+      {
+        en: ["Which body of water receives the River Volga?", "Caspian Sea", "Black Sea", "Baltic Sea"],
+        ja: ["ボルガ川が注ぐ海は？", "カスピ海", "黒海", "バルト海"],
+      },
+      {
+        en: ["What is the musical term for a gradual increase in tempo?", "Accelerando", "Crescendo", "Ritardando"],
+        ja: ["テンポを徐々に速くすることを示す音楽用語は？", "アッチェレランド", "クレッシェンド", "リタルダンド"],
+      },
+      {
+        en: ["A sack is 60% full. Another 18 identical toys fill it. Capacity?", "45 toys", "30 toys", "48 toys"],
+        ja: ["同じおもちゃで6割埋まった袋に、あと18個入れると満杯。全部で何個入る？", "45個", "30個", "48個"],
+      },
+      {
+        en: ["Two fair dice roll. What is the chance of a total of at least 10?", "1/6", "1/4", "1/9"],
+        ja: ["偏りのないサイコロを2個振り、出た目の合計が10以上になる確率は？", "1/6", "1/4", "1/9"],
+      },
+      {
+        en: ["How many diagonals can you draw inside a regular octagon?", "20", "24", "16"],
+        ja: ["正八角形の対角線は全部で何本？", "20本", "24本", "16本"],
+      },
+      {
+        en: ["What is the positive square root of 0.0009?", "0.03", "0.003", "0.3"],
+        ja: ["0.0009の正の平方根は？", "0.03", "0.003", "0.3"],
+      },
+      {
+        en: ["A cube has a surface area of 150 cm². What is its volume?", "125 cm³", "100 cm³", "216 cm³"],
+        ja: ["表面積が150 cm²の立方体の体積は？", "125 cm³", "100 cm³", "216 cm³"],
+      },
+      {
+        en: ["The ratio of red to blue gifts is 3 to 5. How many of 56 are red?", "21", "24", "35"],
+        ja: ["赤と青のプレゼントの個数の比が3対5。全部で56個なら赤は何個？", "21個", "24個", "35個"],
+      },
+      {
+        space: true,
+        en: ["A satellite orbits every 96 minutes. How many orbits in 24 hours?", "15", "16", "14"],
+        ja: ["96分で軌道を一周する衛星は、24時間で何周する？", "15周", "16周", "14周"],
+      },
+      {
+        en: ["What is the sum of the first 15 positive integers?", "120", "105", "135"],
+        ja: ["1から15までの整数の和は？", "120", "105", "135"],
+      },
+      {
+        en: ["Which fraction equals the recurring decimal 0.272727…?", "3/11", "27/100", "7/25"],
+        ja: ["循環小数0.272727…と等しい分数は？", "3/11", "27/100", "7/25"],
+      },
+      {
+        en: ["At 6.20, what is the smaller angle between the clock hands?", "70°", "60°", "80°"],
+        ja: ["6時20分に時計の長針と短針が作る小さい方の角は？", "70°", "60°", "80°"],
+      },
+      {
+        en: ["How many different arrangements of the letters in ‘NOON’ exist?", "6", "12", "4"],
+        ja: ["「NOON」の4文字を並べ替えてできる異なる文字列は何通り？", "6通り", "12通り", "4通り"],
+      },
+    ],
+    3: [
+      {
+        en: ["In ‘The Twelve Days of Christmas’, how many gold rings arrive in all?", "40", "35", "45"],
+        ja: ["歌「クリスマスの12日間」で贈られる金の指輪は合計何個？", "40個", "35個", "45個"],
+      },
+      {
+        en: ["Which Christmas carol takes its tune from ‘Greensleeves’?", "What Child Is This?", "The First Noel", "Away in a Manger"],
+        ja: ["「グリーンスリーブス」の旋律を使ったクリスマスの歌は？", "この子は誰？", "まきびとひつじを", "かいばおけにすやすやと"],
+      },
+      {
+        en: ["Which metal gives a green flame in a flame test?", "Barium", "Strontium", "Sodium"],
+        ja: ["炎色反応で緑色を示す金属は？", "バリウム", "ストロンチウム", "ナトリウム"],
+      },
+      {
+        space: true,
+        en: ["Which of these elements is not named after a celestial body?", "Neon", "Helium", "Uranium"],
+        ja: ["このうち、名前の由来が天体ではない元素は？", "ネオン", "ヘリウム", "ウラン"],
+      },
+      {
+        space: true,
+        en: ["What is the boundary beyond which light cannot escape a black hole?", "Event horizon", "Photon sphere", "Accretion disc"],
+        ja: ["ブラックホールで、そこを越えると光も脱出できない境界は？", "事象の地平面", "光子球", "降着円盤"],
+      },
+      {
+        space: true,
+        en: ["How many times does Mercury orbit the Sun per Earth year, roughly?", "4.15 orbits", "2.25 orbits", "6.35 orbits"],
+        ja: ["地球の1年の間に、水星は太陽の周りをおよそ何周する？", "4.15周", "2.25周", "6.35周"],
+      },
+      {
+        space: true,
+        en: ["What is the approximate orbital speed of Earth around the Sun?", "30 km/s", "3 km/s", "300 km/s"],
+        ja: ["地球が太陽の周りを公転する速さはおよそどれくらい？", "秒速30 km", "秒速3 km", "秒速300 km"],
+      },
+      {
+        en: ["Which SI base unit measures luminous intensity?", "Candela", "Lumen", "Lux"],
+        ja: ["光度を表す国際単位系（SI）の基本単位は？", "カンデラ", "ルーメン", "ルクス"],
+      },
+      {
+        en: ["Which enzyme starts breaking down starch in the mouth?", "Amylase", "Lipase", "Pepsin"],
+        ja: ["口の中でデンプンの分解を始める酵素は？", "アミラーゼ", "リパーゼ", "ペプシン"],
+      },
+      {
+        en: ["Which scientist formulated the quantum uncertainty principle?", "Werner Heisenberg", "Erwin Schrödinger", "Niels Bohr"],
+        ja: ["量子力学の不確定性原理を提唱した科学者は？", "ヴェルナー・ハイゼンベルク", "エルヴィン・シュレーディンガー", "ニールス・ボーア"],
+      },
+      {
+        en: ["Which composer wrote the ‘Goldberg Variations’?", "J. S. Bach", "Schumann", "Chopin"],
+        ja: ["『ゴルトベルク変奏曲』の作曲者は？", "J・S・バッハ", "シューマン", "ショパン"],
+      },
+      {
+        en: ["What type of poem has 19 lines and two repeated refrains?", "Villanelle", "Sestina", "Petrarchan sonnet"],
+        ja: ["全19行で、2つの詩行を繰り返す定型詩は？", "ヴィラネル", "セスティーナ", "ペトラルカ式ソネット"],
+      },
+      {
+        en: ["A gift costs £72 after 20% off, then 10% off. Original price?", "£100", "£96", "£102"],
+        ja: ["20%引きの後、さらに10%引きで72ポンドになった贈り物の元値は？", "100ポンド", "96ポンド", "102ポンド"],
+      },
+      {
+        en: ["If log₂(x) = 5, what is log₂(x²)?", "10", "25", "7"],
+        ja: ["log₂(x) = 5 のとき、log₂(x²) の値は？", "10", "25", "7"],
+      },
+      {
+        en: ["Two elves finish a batch alone in 6 or 12 min. How long together?", "4 minutes", "6 minutes", "9 minutes"],
+        ja: ["妖精が1人で作業すると、Aは6分、Bは12分かかる。2人で一緒にやると？", "4分", "6分", "9分"],
+      },
+      {
+        en: ["A 3-digit lock uses 0–9 with no repeats. How many codes are there?", "720", "1,000", "648"],
+        ja: ["0～9の数字を重複なしで使う3桁の暗証番号は何通り？", "720通り", "1,000通り", "648通り"],
+      },
+      {
+        en: ["Pick 2 of 3 red and 2 blue balls at random. Chance both are red?", "3/10", "9/25", "2/5"],
+        ja: ["赤玉3個と青玉2個から無作為に2個取る。両方とも赤の確率は？", "3/10", "9/25", "2/5"],
+      },
+      {
+        en: ["How many ordered pairs of scores on two six-sided dice total 9?", "4", "2", "5"],
+        ja: ["6面のサイコロを2個振り、目の合計が9になる組は順序を区別すると何通り？", "4通り", "2通り", "5通り"],
+      },
+      {
+        en: ["What is the next perfect cube after 729?", "1,000", "900", "1,331"],
+        ja: ["729の次に大きい立方数は？", "1,000", "900", "1,331"],
+      },
+      {
+        en: ["How many triangles can you form from the corners of a regular hexagon?", "20", "18", "24"],
+        ja: ["正六角形の頂点から3つ選んで作れる三角形は何個？", "20個", "18個", "24個"],
+      },
+      {
+        en: ["If x + 1/x = 5, what is x² + 1/x²?", "23", "25", "27"],
+        ja: ["x + 1/x = 5 のとき、x² + 1/x² の値は？", "23", "25", "27"],
+      },
+      {
+        en: ["How many positive divisors does the number 36 have?", "9", "8", "6"],
+        ja: ["36の正の約数は何個？", "9個", "8個", "6個"],
+      },
+      {
+        space: true,
+        en: ["A planet’s radius triples at constant density. Its mass becomes…", "27 times as large", "9 times as large", "3 times as large"],
+        ja: ["密度が一定のまま惑星の半径が3倍になると、質量は何倍？", "27倍", "9倍", "3倍"],
+      },
+      {
+        en: ["What is the derivative of x³ at x = 2?", "12", "8", "6"],
+        ja: ["関数 y = x³ の x = 2 における微分係数は？", "12", "8", "6"],
+      },
+    ],
+    6: [
+      {
+        en: ["Santa rolls two fair dice. Given at least one 6, chance both show 6?", "1/11", "1/6", "1/12"],
+        ja: ["サンタがサイコロを2個振り、少なくとも片方は6だった。両方とも6の確率は？", "1/11", "1/6", "1/12"],
+      },
+      {
+        en: ["Cut a painted cube into 27 equal cubes. How many have 2 painted faces?", "12", "8", "6"],
+        ja: ["全面を塗った立方体を同じ大きさの立方体27個に切る。2面だけ塗られたものは？", "12個", "8個", "6個"],
+      },
+      {
+        space: true,
+        en: ["A rocket flies 60 km at 30 km/h and back at 60 km/h. Average speed?", "40 km/h", "45 km/h", "42 km/h"],
+        ja: ["ロケットが片道60 kmを行きは時速30 km、帰りは時速60 kmで往復。平均の速さは？", "時速40 km", "時速45 km", "時速42 km"],
+      },
+      {
+        en: ["Four elves draw their four hats at random. Chance none gets their own?", "3/8", "1/4", "1/3"],
+        ja: ["4人の妖精が自分たちの帽子を無作為に1つずつ取る。誰も自分の帽子を取らない確率は？", "3/8", "1/4", "1/3"],
+      },
+      {
+        en: ["How many arrangements of ‘TINSEL’ start and end in a vowel?", "48", "24", "72"],
+        ja: ["「TINSEL」の6文字を並べ替え、最初と最後を母音にする並べ方は何通り？", "48通り", "24通り", "72通り"],
+      },
+      {
+        en: ["A 4-digit code can start with 0. How many codes have exactly one 7?", "2,916", "3,240", "3,600"],
+        ja: ["先頭が0でもよい4桁の暗証番号で、7をちょうど1回含むものは何通り？", "2,916通り", "3,240通り", "3,600通り"],
+      },
+      {
+        space: true,
+        en: ["A comet orbits the Sun with a semimajor axis of 4 AU. Its period?", "8 years", "16 years", "4 years"],
+        ja: ["太陽を回る彗星の軌道長半径が4天文単位のとき、公転周期は？", "8年", "16年", "4年"],
+      },
+      {
+        en: ["What did the festive greeting ‘wassail’ traditionally wish someone?", "Good health", "A rich harvest", "A safe journey"],
+        ja: ["クリスマスの伝統的な挨拶「ワッセイル」は相手の何を願う言葉？", "健康", "豊作", "旅の安全"],
+      },
+      {
+        en: ["How many gifts come in ‘The Twelve Days of Christmas’, counting repeats?", "364", "365", "378"],
+        ja: ["歌「クリスマスの12日間」で贈り物を繰り返し分も含めて数えると合計何個？", "364個", "365個", "378個"],
+      },
+      {
+        en: ["A right triangle has sides 5, 12 and 13 cm. Radius of its incircle?", "2 cm", "2.5 cm", "3 cm"],
+        ja: ["3辺が5 cm、12 cm、13 cmの直角三角形の内接円の半径は？", "2 cm", "2.5 cm", "3 cm"],
+      },
+      {
+        en: ["A simple pendulum gets four times as long. Its small-swing period…", "Doubles", "Quadruples", "Halves"],
+        ja: ["単振り子の長さを4倍にすると、振れ幅が小さいときの周期はどうなる？", "2倍になる", "4倍になる", "半分になる"],
+      },
+      {
+        en: ["How many positive integers below 100 are divisible by 3 or 5 or both?", "46", "47", "52"],
+        ja: ["100未満の正の整数で、3か5の少なくとも一方で割り切れるものは何個？", "46個", "47個", "52個"],
+      },
     ],
   },
 }
@@ -2127,14 +3365,15 @@ const button = (action, label, cls = '', val = '') =>
   `<button type="button" class="${cls}" data-action="${action}" data-value="${val}">${label}</button>`
 const tool = (action, label, picture) =>
   `<button aria-label="${label}" title="${label}" data-action="${action}">${icon(picture)}</button>`
-const costLabel = (n) => `${n} star${n === 1 ? '' : 's'}`
 const names = ['', '', '', '']
 let count = 2,
   rounds = 3,
   difficulty = 'Beginner',
   game = null,
   deck,
+  spaceDeck,
   question,
+  answerOrder,
   correct,
   reason,
   audio,
@@ -2166,36 +3405,84 @@ function chime(...notes) {
   }
 }
 const offline = location.protocol === 'file:'
+const languageKey = 'planet-grab-language'
+let language = 'en'
+try {
+  if (localStorage.getItem(languageKey) === 'ja') language = 'ja'
+} catch {
+  // Some browsers block storage for standalone files.
+}
+const text = (en, ja) => language === 'ja' ? ja : en
+const labels = {
+  Teams: 'チーム数', Rounds: 'ラウンド数', Difficulty: '宇宙クイズの難易度',
+  Beginner: '初級', Medium: '中級', Hard: '上級',
+  Reindeer: 'トナカイ', Elves: 'エルフ', Snowfolk: '雪だるま', Penguins: 'ペンギン',
+  'Marshmallow Mars': 'マシュマロ火星',
+  'Gingerbread Jupiter': 'ジンジャーブレッド木星',
+  'Disco Saturn': 'ディスコ土星',
+  'Plum Pudding Pluto': 'プラムプディング冥王星',
+  'Snowball Neptune': '雪玉海王星',
+  'Santa’s Secret Planet': 'サンタのひみつの星',
+}
+const label = (key) => text(key, labels[key] ?? key)
+const teamName = (i) => escapeText(names[i].trim() || label(defaults[i]))
+const costLabel = (n) => text(`${n} star${n === 1 ? '' : 's'}`, `星${n}個`)
+const pointsLeft = (n) => text(n + ' point' + (n === 1 ? '' : 's') + ' left', '残り' + n + 'ポイント')
+
 function controls() {
-  $('nav').innerHTML =
-    button('menu', icon('arrow') + (offline ? 'Game setup' : 'Main menu'), offline ? 'menu offline' : 'menu') +
-    tool('help', 'How to play', 'help') +
-    tool('sound', sound ? 'Mute sound' : 'Enable sound', sound ? 'sound' : 'mute') +
+  document.documentElement.lang = text('en-GB', 'ja')
+  const nav = $('nav')
+  nav.setAttribute('aria-label', text('Game controls', 'ゲーム操作'))
+  const menu = offline ? text('Game setup', 'ゲーム設定') : text('Main menu', 'メインメニュー')
+  nav.innerHTML =
+    `<button class="menu ${offline ? 'offline' : ''}" data-action="menu" title="${menu}" aria-label="${menu}">${icon('arrow')}<span>${menu}</span></button>
+    <div class="languages" role="group" aria-label="${text('Language', '言語')}">
+      <button data-action="language" data-value="en" lang="en" aria-label="English" title="English" aria-pressed="${language === 'en'}">EN</button>
+      <button data-action="language" data-value="ja" lang="ja" aria-label="日本語" title="日本語" aria-pressed="${language === 'ja'}">JP</button>
+    </div>` +
+    tool('help', text('How to play', '遊び方'), 'help') +
+    tool('sound', sound ? text('Mute sound', '音を消す') : text('Enable sound', '音を出す'), sound ? 'sound' : 'mute') +
     (document.fullscreenEnabled
-      ? tool('full', document.fullscreenElement ? 'Exit full screen' : 'Full screen', 'full')
+      ? tool('full', document.fullscreenElement ? text('Exit full screen', '全画面を終了') : text('Full screen', '全画面表示'), 'full')
       : '')
+}
+
+function changeLanguage(next) {
+  if (next === language) return
+  language = next
+  try {
+    localStorage.setItem(languageKey, language)
+  } catch {
+    // Language selection still works for this session.
+  }
+  controls()
+  if (game) {
+    drawPhase()
+    if (game.phase === 'question') updateClock()
+  } else setup()
+  $('.languages [aria-pressed="true"]').focus({ preventScroll: true })
 }
 function setup() {
   clearInterval(tick)
   game = null
   document.body.dataset.phase = 'setup'
   const picker = (what, options, value) =>
-    `<div class="setting"><span>${what}</span><div class="switch" role="group" aria-label="${what}">${options.map((n) => `<button type="button" aria-pressed="${n === value}" data-action="${what}" data-value="${n}">${n}</button>`).join('')}</div></div>`
+    `<div class="setting"><span>${label(what)}</span><div class="switch" role="group" aria-label="${label(what)}">${options.map((n) => `<button type="button" aria-pressed="${n === value}" data-action="${what}" data-value="${n}">${label(n)}</button>`).join('')}</div></div>`
   app.innerHTML = `<section class="setup">
  <h1 aria-label="Santa’s Planet Grab">${logo()}</h1>
  <form class="panel" id="setup">
  <div class="settings">${picker('Teams', [2, 3, 4], count)}${picker('Rounds', [2, 3], rounds)}</div>
  <div class="difficulty">${picker('Difficulty', Object.keys(trivia), difficulty)}</div>
- <div class="label">Team names <span>(optional)</span></div>
+ <div class="label">${text('Team names', 'チーム名')} <span>${text('(optional)', '（任意）')}</span></div>
  <div class="names">${names
    .slice(0, count)
    .map(
      (name, i) =>
-       `<label class="team t${i}">${mascot(i)}<input aria-label="Team ${i + 1} name" maxlength="14" autocomplete="off" value="${escapeText(name)}" placeholder="${defaults[i]}"></label>`,
+       `<label class="team t${i}">${mascot(i)}<input aria-label="${text(`Team ${i + 1} name`, `チーム${i + 1}の名前`)}" maxlength="14" autocomplete="off" value="${escapeText(name)}" placeholder="${label(defaults[i])}"></label>`,
    )
    .join('')}</div>
- <button type="submit" class="primary start">${icon('play')} Start game</button></form>
- <button type="button" class="instructions" data-action="help">${icon('help')} How to play</button></section>`
+ <button type="submit" class="primary start">${icon('play')} ${text('Start game', 'ゲーム開始')}</button></form>
+ <button type="button" class="instructions" data-action="help">${icon('help')} ${text('How to play', '遊び方')}</button></section>`
   $('#setup').oninput = () => document.querySelectorAll('input').forEach((node, i) => (names[i] = node.value))
   $('#setup').onsubmit = (e) => {
     e.preventDefault()
@@ -2208,6 +3495,7 @@ function begin() {
     rounds,
   )
   deck = createDeck(difficulty)
+  spaceDeck = createSpaceDeck(difficulty)
   chime(392, 523, 659)
   render()
 }
@@ -2216,7 +3504,7 @@ function badges(player) {
   return ids
     .map((id) => {
       const total = player.claims.filter((x) => x === id).length
-      return `<span class="claim" title="${id} × ${total}" aria-label="${id} × ${total}">${planet(worlds.find((w) => w.id === id).art)}${total > 1 ? '×' + total : ''}</span>`
+      return `<span class="claim" title="${label(id)} × ${total}" aria-label="${label(id)} × ${total}">${planet(worlds.find((w) => w.id === id).art)}${total > 1 ? '×' + total : ''}</span>`
     })
     .join('')
 }
@@ -2224,13 +3512,13 @@ function scoreboard(final = false) {
   return `<div class="scores" style="--teams:${count}">${game.teams
     .map(
       (p, i) => `<div class="player t${i} ${!final && i === game.current ? 'active' : ''}">
- ${mascot(i)}<strong>${escapeText(p.name)}</strong><b>${icon('star')}${p.stars}</b>${final ? `<div class="collection">${badges(p)}</div>` : ''}</div>`,
+ ${mascot(i)}<strong>${teamName(i)}</strong><b>${icon('star')}${p.stars}</b>${final ? `<div class="collection">${badges(p)}</div>` : ''}</div>`,
     )
     .join('')}</div>`
 }
 function visitors(id) {
   const icons = game.teams.map((p, i) =>
-    p.claims.includes(id) ? `<span class="t${i}" title="${escapeText(p.name)}">${mascot(i)}</span>` : '',
+    p.claims.includes(id) ? `<span class="t${i}" title="${teamName(i)}">${mascot(i)}</span>` : '',
   )
   return `<div class="visitors">${icons.join('')}</div>`
 }
@@ -2238,11 +3526,11 @@ function board() {
   const canChoose = game.phase === 'choose'
   const six = game.remaining === 6
   const hint = !canChoose
-    ? 'Roll the die to set your budget.'
+    ? text('Roll the die to set your budget.', 'サイコロを振って、使えるポイントを決めよう。')
     : six
-      ? 'Try Santa’s secret planet or split your six points.'
-      : 'Choose a planet. Spend its cost to try for that many stars.'
-  return `<div class="board"><div class="turn"><strong class="t${game.current}">${escapeText(team().name)}</strong><span>Round ${game.round} of ${rounds} · ${difficulty}</span></div>
+      ? text('Try Santa’s secret planet or split your six points.', 'サンタのひみつの星に挑戦するか、6ポイントを分けて使おう。')
+      : text('Choose a planet. Spend its cost to try for that many stars.', '惑星を選ぼう。正解すると、使ったポイントと同じ数の星がもらえるよ！')
+  return `<div class="board"><div class="turn"><strong class="t${game.current}">${teamName(game.current)}</strong><span>${text(`Round ${game.round} of ${rounds}`, `第${game.round}ラウンド（全${rounds}回）`)} · ${label(difficulty)}</span></div>
  ${scoreboard()}
  <div class="map">
  <svg class="orbit" viewBox="0 0 900 360" preserveAspectRatio="none" aria-hidden="true"><path d="M138 90C260 50 385 138 455 90S740 5 775 90S894 322 760 278S530 196 450 274S81 328 134 274S-30 124 138 90Z"/></svg>
@@ -2251,61 +3539,75 @@ function board() {
      (
        { id, cost, art },
        i,
-     ) => `<button class="destination ${cost === 6 ? 'secret' : ''}" data-action="visit" data-value="${i}" ${!canChoose || cost > game.remaining ? 'disabled' : ''} aria-label="${id}, costs ${cost} for ${costLabel(cost)}">
- <div class="sphere">${planet(art)}${visitors(id)}<span class="price">${icon('star')} ${cost}</span></div><span>${id}</span></button>`,
+     ) => `<button class="destination ${cost === 6 ? 'secret' : ''}" data-action="visit" data-value="${i}" ${!canChoose || cost > game.remaining ? 'disabled' : ''} aria-label="${text(`${id}, costs ${cost} for ${costLabel(cost)}`, `${label(id)}、${cost}ポイントで星${cost}個に挑戦`)}">
+ <div class="sphere">${planet(art)}${visitors(id)}<span class="price">${icon('star')} ${cost}</span></div><span>${label(id)}</span></button>`,
    )
    .join('')}
  </div>
  <div class="dock">
- <div class="budget">${die(game.roll || 5)}<div><h2>${canChoose ? 'Rolled ' + game.roll + ' · ' + game.remaining + ' point' + (game.remaining === 1 ? '' : 's') + ' left' : 'Ready to roll?'}</h2><p>${hint}</p></div></div>
- ${canChoose ? button('skip', 'End turn', 'secondary') : button('roll', 'Roll die', 'primary')}</div></div>`
+ <div class="budget">${die(game.roll || 5)}<div><h2>${canChoose ? text('Rolled ', '出た目は') + game.roll + ' · ' + pointsLeft(game.remaining) : text('Ready to roll?', '準備はいい？')}</h2><p>${hint}</p></div></div>
+ ${canChoose ? button('skip', text('End turn', 'ターン終了'), 'secondary') : button('roll', text('Roll die', 'サイコロを振る'), 'primary')}</div></div>`
 }
 function promptView() {
   const w = game.target
-  return `<section class="quiz"><div class="turn"><strong class="t${game.current}">${escapeText(team().name)}</strong> <span>${escapeText(w.id)} · ${costLabel(w.cost)}</span></div>
- <div class="panel question"><div class="clock"><div role="timer"><span id="seconds">20</span>s</div><div class="track"><div id="bar"></div></div>${button('pause', 'Pause', 'secondary')}</div>
- <h2>${escapeText(question[0])}</h2><div class="answers">${shuffle([1, 2, 3])
+  const row = question[language]
+  return `<section class="quiz"><div class="turn"><strong class="t${game.current}">${teamName(game.current)}</strong> <span>${label(w.id)} · ${costLabel(w.cost)}</span></div>
+ <div class="panel question"><div class="clock"><div role="timer"><span id="seconds">20</span>${text('s', '秒')}</div><div class="track"><div id="bar"></div></div>${button('pause', text('Pause', '一時停止'), 'secondary')}</div>
+ <h2>${escapeText(row[0])}</h2><div class="answers">${answerOrder
    .map((opt, i) =>
-     button('answer', `<span>${['A', 'B', 'C'][i]}</span>${escapeText(question[opt])}`, 'choice', opt),
+     button('answer', `<span>${['A', 'B', 'C'][i]}</span>${escapeText(row[opt])}`, 'choice', opt),
    )
    .join('')}</div></div></section>`
 }
 const lastTurn = () => game.current === count - 1 && game.round === rounds
 function result() {
   const w = game.target
-  const next = game.remaining ? 'Choose again' : lastTurn() ? 'See the stars' : 'Next team'
+  const next = game.remaining ? text('Choose again', 'もう一度選ぶ')
+    : lastTurn() ? text('See the stars', '結果を見る') : text('Next team', '次のチームへ')
+  const title = correct ? text('Planet claimed!', '星をゲット！')
+    : reason === 'timeout' ? text('Time’s up!', '時間切れ！') : text('Good try!', 'おしい！')
+  const answer = escapeText(question[language][1])
+  const name = teamName(game.current)
+  const message = correct
+    ? text(`${name} earned ${costLabel(w.cost)} on ${w.id}.`, `${name}が${label(w.id)}で星を${w.cost}個獲得！`)
+    : text(`The answer was <strong>${answer}.</strong>`, `正解は「<strong>${answer}</strong>」でした。`)
   return `<section class="feedback panel">
  ${planet(w.art)}
- <h2>${correct ? 'Planet claimed!' : reason === 'timeout' ? 'Time’s up!' : 'Good try!'}</h2>
- <p>${correct ? `${escapeText(team().name)} earned ${costLabel(w.cost)} on ${w.id}.` : 'The answer was <strong>' + escapeText(question[1]) + '.</strong>'}</p>
- <div class="summary">${icon('star')} ${team().stars} total · ${game.remaining ? game.remaining + ' point' + (game.remaining === 1 ? '' : 's') + ' left' : 'Turn complete'}</div>
+ <h2>${title}</h2>
+ <p>${message}</p>
+ <div class="summary">${icon('star')} ${text(team().stars + ' total', '合計' + team().stars + '個')} · ${game.remaining ? pointsLeft(game.remaining) : text('Turn complete', 'ターン終了')}</div>
  ${button('continue', next, 'primary')}</section>`
 }
 function finish() {
   const total = game.teams.reduce((sum, t) => sum + t.stars, 0)
-  return `<section class="end"><h1>Mission complete!</h1><p>Together you collected <strong>${costLabel(total)}</strong></p>${scoreboard(true)}
- <div class="actions">${button('again', icon('back') + ' Play again', 'primary') + button('setup', 'Change settings', 'secondary')}</div></section>`
+  return `<section class="end"><h1>${text('Mission complete!', 'ミッション完了！')}</h1><p>${text('Together you collected', 'みんなで集めた星は')} <strong>${costLabel(total)}</strong></p>${scoreboard(true)}
+ <div class="actions">${button('again', icon('back') + text(' Play again', ' もう一度遊ぶ'), 'primary') + button('setup', text('Change settings', '設定を変更'), 'secondary')}</div></section>`
 }
-function render() {
+// A language change redraws the current screen without entering the phase again.
+function drawPhase() {
   const phase = game.phase
   document.body.dataset.phase = phase
   app.innerHTML =
     phase === 'end' ? finish() : phase === 'result' ? result() : phase === 'question' ? promptView() : board()
+}
+function render() {
+  const phase = game.phase
+  drawPhase()
   if (phase === 'question') startClock(duration)
   if (phase === 'end' || (phase === 'result' && correct)) celebrate()
   window.scrollTo(0, 0)
   app.querySelector('button:not(:disabled)')?.focus({ preventScroll: true })
 }
+function updateClock() {
+  const remaining = Math.max(0, deadline - performance.now())
+  $('#seconds').textContent = Math.ceil(remaining / 1000)
+  $('#bar').style.width = (remaining / duration) * 100 + '%'
+  if (remaining === 0) answer(null)
+}
 function startClock(ms) {
   deadline = performance.now() + ms
-  function update() {
-    const remaining = Math.max(0, deadline - performance.now())
-    $('#seconds').textContent = Math.ceil(remaining / 1000)
-    $('#bar').style.width = (remaining / duration) * 100 + '%'
-    if (remaining === 0) answer(null)
-  }
-  tick = setInterval(update, 80)
-  update()
+  tick = setInterval(updateClock, 80)
+  updateClock()
 }
 function answer(index) {
   if (game.phase !== 'question' || modal.open) return
@@ -2323,7 +3625,7 @@ function roll() {
   const value = 1 + Math.floor(Math.random() * 6)
   const rollButton = $('[data-action=roll]')
   rollButton.disabled = true
-  rollButton.textContent = 'Rolling…'
+  rollButton.textContent = text('Rolling…', 'サイコロを振っています…')
   $('.die').classList.add('tumble')
   chime(293, 392, 523)
   setTimeout(
@@ -2358,24 +3660,31 @@ function show(kind) {
     skip = kind === 'skip',
     menu = kind === 'menu',
     reset = kind === 'reset' || menu
-  const title = help ? 'How to play' : skip ? 'End this turn?' : reset ? 'Leave this game?' : 'Game paused'
+  const title = help ? text('How to play', '遊び方') : skip ? text('End this turn?', 'このターンを終了しますか？')
+    : reset ? text('Leave this game?', 'ゲームを終了しますか？') : text('Game paused', '一時停止中')
   const body = help
-    ? `<ol>
+    ? text(`<ol>
  <li>One host chooses a level for all teams. Choose Beginner for children, Medium for students or Hard for adults.</li>
  <li>Roll once per turn. Spend the roll on planet visits. Each visit costs its star value. More stars mean harder questions.</li>
  <li>Call out A, B or C. The host clicks the answer or presses its letter within 20 seconds. A correct answer earns the planet and its stars.</li>
  <li>A miss uses the points. Spend any points left on another visit. You can revisit planets.</li>
  <li>Roll a 6 to try Santa’s Secret Planet or split the points. After ${rounds} rounds, celebrate everyone’s stars together.</li>
- </ol>`
+ </ol>`, `<ol>
+ <li>日本語では宇宙クイズが出ます。進行役が全チーム共通の難易度を選びます。初級は子ども向け、中級は学生向け、上級は大人向けです。</li>
+ <li>自分の番にサイコロを1回振ります。出た目の数だけポイントがもらえます。星が多いほど必要なポイントが多く、問題も難しくなります。</li>
+ <li>チームで答えを決めて、A・B・Cのどれかを声に出しましょう。進行役が20秒以内に答えをクリックするか、対応するキーを押します。正解すると、その惑星と星を獲得できます。</li>
+ <li>不正解でもポイントは戻りません。残りのポイントで、同じ惑星にも別の惑星にも挑戦できます。</li>
+ <li>6が出たら、サンタのひみつの星に挑戦するか、ポイントを分けて使えます。全${rounds}ラウンドが終わったら、みんなで集めた星を見てみましょう！</li>
+ </ol>`)
     : skip
-      ? 'You will give up your remaining points.'
+      ? text('You will give up your remaining points.', '残りのポイントはなくなります。')
       : reset
-        ? 'This will clear the current scores.'
-        : 'The countdown has stopped.'
-  const leave = menu ? button('room', 'Return to menu', 'secondary') : button('setup', 'Leave game', 'secondary')
+        ? text('This will clear the current scores.', '現在の得点は消去されます。')
+        : text('The countdown has stopped.', 'タイマーを止めています。')
+  const leave = menu ? button('room', text('Return to menu', 'メニューに戻る'), 'secondary') : button('setup', text('Leave game', 'ゲームを終了'), 'secondary')
   modal.innerHTML = `<h2 id="title">${title}</h2>${help ? body : '<p>' + body + '</p>'}<div class="actions">
- ${button('resume', skip || reset ? 'Go back' : game ? 'Resume' : 'Got it', 'primary')}
- ${skip ? button('finish', 'End turn', 'secondary') : reset ? leave : game ? button('reset', 'Leave game', 'secondary') : ''}</div>`
+ ${button('resume', skip || reset ? text('Go back', '戻る') : game ? text('Resume', '再開') : text('Got it', '閉じる'), 'primary')}
+ ${skip ? button('finish', text('End turn', 'ターン終了'), 'secondary') : reset ? leave : game ? button('reset', text('Leave game', 'ゲームを終了'), 'secondary') : ''}</div>`
   if (!modal.open) modal.showModal()
   modal.querySelector('button').focus()
 }
@@ -2399,6 +3708,9 @@ document.addEventListener('click', (e) => {
   const a = b.dataset.action,
     v = Number(b.dataset.value)
   switch (a) {
+    case 'language':
+      changeLanguage(b.dataset.value)
+      break
     case 'Teams':
     case 'Rounds':
     case 'Difficulty':
@@ -2449,7 +3761,8 @@ document.addEventListener('click', (e) => {
       break
     case 'visit':
       if (play(game, 'visit', worlds[v])) {
-        question = deck[game.target.cost].pop()
+        question = drawQuestion(deck, spaceDeck, game.target.cost, language)
+        answerOrder = shuffle([1, 2, 3])
         chime(523)
         render()
       }
