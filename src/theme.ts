@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { flightEffects } from './flight'
+import { flightDuration, flightPose } from './flightPose'
 import { landscape } from './landscape'
 import { group, pi, randomSource, texture } from './model'
 import { moon } from './moon'
@@ -37,7 +39,18 @@ function starryWallpaper() {
   return map
 }
 
-export function christmasTheme(scene: T.Scene, canvas: HTMLCanvasElement, redraw: () => void) {
+export function christmasTheme(
+  scene: T.Scene,
+  canvas: HTMLCanvasElement,
+  windowLight: T.PointLight,
+  motion: MediaQueryList,
+  redraw: () => void,
+) {
+  const menu = document.querySelector<HTMLElement>('#menu-overlay')!
+  const skip = document.querySelector<HTMLButtonElement>('#skip-flight')!
+  let effects: ReturnType<typeof flightEffects> | undefined
+  let launched: number | undefined
+  let surface: T.Group | undefined
   const button = document.querySelector<HTMLButtonElement>('#theme-switch')!
   const winter = group(scene)
   const space = group(scene)
@@ -48,11 +61,13 @@ export function christmasTheme(scene: T.Scene, canvas: HTMLCanvasElement, redraw
   let stars: T.Texture | undefined
   let cosmic = false
 
+  function prepareMoon() {
+    stars ??= starryWallpaper()
+    surface ??= moon(space)
+  }
+
   function select(enabled: boolean) {
-    if (enabled && !stars) {
-      stars = starryWallpaper()
-      moon(space)
-    }
+    if (enabled) prepareMoon()
     cosmic = enabled
     winter.visible = !enabled
     space.visible = enabled
@@ -76,14 +91,52 @@ export function christmasTheme(scene: T.Scene, canvas: HTMLCanvasElement, redraw
     // Storage is optional.
   }
   select(cosmic)
-  button.onclick = () => {
-    select(!cosmic)
+
+  function arrive(enabled: boolean) {
+    select(enabled)
+    if (launched !== undefined) {
+      launched = undefined
+      effects!.reset()
+      winter.position.y = 0
+      surface!.position.y = 0
+      menu.inert = false
+      skip.hidden = true
+      button.focus({ preventScroll: true })
+    }
     redraw()
     try {
       sessionStorage.setItem('cosmic-christmas', cosmic ? 'on' : 'off')
     } catch {
       // The switch still works when storage is blocked.
     }
+  }
+
+  button.onclick = () => {
+    if (cosmic || motion.matches) return arrive(!cosmic)
+    prepareMoon()
+    effects ??= flightEffects(scene, windowLight)
+    menu.inert = true
+    skip.hidden = false
+    skip.focus({ preventScroll: true })
+    launched = performance.now() / 1000
+  }
+  skip.onclick = () => arrive(true)
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && launched !== undefined) arrive(true)
+  })
+
+  function fly(camera: T.Camera, seconds: number) {
+    if (launched === undefined) return
+    const t = Math.max(0, seconds - launched)
+    if (t >= flightDuration || motion.matches) return arrive(true)
+    const pose = flightPose(t)
+    if (pose.lunar !== cosmic) {
+      select(pose.lunar)
+      redraw()
+    }
+    winter.position.y = -5.6 * pose.launch
+    surface!.position.y = pose.surfaceY
+    effects!.update(pose, camera)
   }
 
   const centre = new T.Vector3()
@@ -97,5 +150,5 @@ export function christmasTheme(scene: T.Scene, canvas: HTMLCanvasElement, redraw
     button.style.top = (((1 - centre.y) * innerHeight) / 2).toFixed(1) + 'px'
     if (button.hidden) button.hidden = false
   }
-  return { wall, space, update }
+  return { wall, space, update, fly }
 }
