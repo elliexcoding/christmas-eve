@@ -1,0 +1,1762 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121344">
+<title>Santa’s Planet Grab</title>
+<link rel="icon" href="data:," />
+<style>
+* {
+  box-sizing: border-box;
+}
+:root {
+  --ink: #20194d;
+  --shadow: #171344;
+  --lilac: #e5e7ff;
+  --violet: #6746d8;
+  font-family: ui-rounded, 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
+  font-weight: 750;
+  color: var(--ink);
+}
+body {
+  margin: 0;
+  background: #121344;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+button {
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background: none;
+  transition:
+    transform 0.15s,
+    filter 0.2s;
+}
+button:enabled:hover {
+  transform: translateY(-3px);
+  filter: brightness(1.065);
+}
+button:enabled:active {
+  transform: translateY(2px);
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 4px solid #00bde0;
+  outline-offset: 5px;
+}
+button:disabled {
+  cursor: default;
+}
+svg {
+  display: block;
+  flex-shrink: 0;
+}
+#sky,
+.party {
+  inset: 0;
+  position: fixed;
+  pointer-events: none;
+  overflow: hidden;
+}
+#sky {
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 50% 125%, #d98cdb 2%, #694dd3 36%, transparent 68%),
+    linear-gradient(178deg, #0b103c, #202067 49%, #4a3e9e 84%);
+}
+.stars,
+.hill {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.hill {
+  top: auto;
+  height: auto;
+  width: max(100%, 118vh);
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: -1px;
+}
+.saturn,
+.mars,
+.rocket {
+  position: absolute;
+  animation: float 6s ease-in-out infinite;
+  filter: drop-shadow(0 14px 18px #110c4b48);
+}
+.saturn {
+  width: clamp(240px, 29vw, 600px);
+  left: 1%;
+  top: 27%;
+}
+.mars {
+  width: clamp(124px, 16vw, 360px);
+  right: 6%;
+  top: 44%;
+  animation-delay: -2.4s;
+}
+.rocket {
+  width: 7.7vw;
+  right: 17%;
+  top: 17%;
+  animation-delay: -1.5s;
+}
+.rocket:before {
+  content: '';
+  position: absolute;
+  right: 77%;
+  top: 80%;
+  height: 80%;
+  width: 170%;
+  border-bottom: 3px dashed #e0e6ff77;
+  border-radius: 50%;
+  transform: rotate(-34deg);
+}
+body:not([data-phase='setup']) :is(.saturn, .mars, .rocket) {
+  display: none;
+}
+body:not([data-phase='setup']) .hill {
+  opacity: 0.55;
+  bottom: -8vh;
+}
+@keyframes float {
+  50% {
+    translate: 0 -14px;
+    rotate: 3deg;
+  }
+}
+nav {
+  position: absolute;
+  right: clamp(12px, 2.4vw, 44px);
+  top: clamp(12px, 2.4vw, 36px);
+  display: flex;
+  gap: 12px;
+  z-index: 2;
+}
+nav button {
+  width: clamp(40px, 3.6vw, 60px);
+  aspect-ratio: 1;
+  border: 2px solid #a9b6ff66;
+  color: #fff;
+  background: #313473aa;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 0 #0d0e3b66;
+}
+.icon {
+  width: 1.18em;
+  height: 1.18em;
+}
+nav .icon {
+  width: 52%;
+  height: 52%;
+}
+[data-phase='setup'] nav [data-action='help'] {
+  display: none;
+}
+main {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 26px 16px;
+}
+.setup {
+  width: min(94vw, clamp(544px, 72vh, 820px));
+  text-align: center;
+}
+.logo {
+  width: 115%;
+  margin: 0 -7.5% 3.2%;
+  filter: drop-shadow(0 7px 0 #0c0d3e55);
+}
+.panel,
+dialog {
+  background: linear-gradient(170deg, #fffefa 20%, #f5f5ff);
+  border: 5px solid var(--ink);
+  border-radius: 36px;
+  box-shadow:
+    inset 0 -7px 0 #d5dcff,
+    0 8px 0 #121041,
+    0 17px 44px #0b052e48;
+}
+#setup {
+  padding: 5.3% 6% 6.6%;
+  text-align: left;
+}
+.setup,
+.panel,
+dialog,
+.dock {
+  font-size: clamp(19px, 2.55vh, 30px);
+}
+.settings,
+.setting,
+.switch,
+.team,
+.instructions,
+.summary,
+.actions,
+.clock,
+.choice,
+.budget,
+.turn,
+.player,
+.player b,
+.price,
+.claim,
+.primary,
+.secondary {
+  display: flex;
+  align-items: center;
+}
+.settings {
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 2px dashed #d4d5ec;
+  padding-bottom: 5%;
+}
+.setting {
+  gap: 0.6em;
+  font-weight: 900;
+}
+.switch {
+  gap: 2px;
+  background: #e7e9fd;
+  border-radius: 17px;
+  padding: 5px;
+  box-shadow: inset 0 2px 3px #30229414;
+}
+.switch button {
+  width: 2.03em;
+  height: 1.93em;
+  border-radius: 12px;
+  color: #565885;
+  font-weight: 900;
+}
+.switch [aria-pressed='true'] {
+  background: linear-gradient(#8660f6, #693bdb);
+  color: white;
+  box-shadow: 0 3px 0 #472694;
+}
+.label {
+  margin: 4.4% 0 2.7%;
+  font-weight: 900;
+}
+.label span {
+  font-size: 0.77em;
+  font-weight: 650;
+  color: #68698a;
+}
+.names {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.63em;
+}
+.t0 {
+  --colour: #ff5365;
+  --tint: #ffeaeb;
+  --line: #ffa4ac;
+}
+.t1 {
+  --colour: #20c99b;
+  --tint: #dcfaf0;
+  --line: #73dbbf;
+}
+.t2 {
+  --colour: #4daeff;
+  --tint: #e6f4ff;
+  --line: #93c5ff;
+}
+.t3 {
+  --colour: #b890ff;
+  --tint: #f2eaff;
+  --line: #c9a9fc;
+}
+.team {
+  padding: 0.31em 0.53em;
+  gap: 0.45em;
+  border: 2px solid var(--line);
+  border-radius: 17px;
+  background: var(--tint);
+  cursor: text;
+}
+.team:focus-within {
+  outline: 3px solid var(--violet);
+  outline-offset: 2px;
+}
+.mascot {
+  width: 2.03em;
+  height: 2.03em;
+}
+input {
+  width: 100%;
+  min-width: 0;
+  background: none;
+  border: none;
+  padding: 0.39em 0;
+  font-weight: 850;
+  font-size: 0.95em;
+}
+input:focus-visible {
+  outline: none;
+}
+input::placeholder {
+  color: var(--ink);
+  opacity: 1;
+}
+.primary,
+.secondary {
+  border-radius: 20px;
+  justify-content: center;
+  gap: 0.48em;
+  font-weight: 950;
+  padding: 0.66em 1.4em;
+  line-height: 1.15;
+}
+.primary {
+  color: #261947;
+  background: linear-gradient(#ffe76b, #ffc231 87%);
+  border: 3px solid #2c1b54;
+  box-shadow:
+    inset 0 4px #fff3ab,
+    0 5px 0 #ee8720,
+    0 8px 0 #281850;
+  font-size: 1.18em;
+}
+.start {
+  width: 100%;
+  margin-top: 5%;
+  font-size: 1.27em;
+  letter-spacing: -0.025em;
+}
+.start .icon {
+  width: 0.9em;
+}
+.instructions {
+  margin: 5.4% auto 0;
+  gap: 0.42em;
+  color: white;
+  text-shadow: 0 2px 6px #181451;
+  font-size: 0.84em;
+  padding: 5px;
+}
+.secondary {
+  color: #442e91;
+  background: #ebe7ff;
+  border: 2px solid #c0b4fc;
+}
+dialog {
+  width: min(640px, 92vw);
+  max-height: 90dvh;
+  color: var(--ink);
+  padding: clamp(22px, 4vw, 44px);
+  text-align: center;
+  line-height: 1.4;
+  font-size: clamp(17px, 2.5vh, 24px);
+}
+dialog::backdrop {
+  background: #0c0c3ece;
+  backdrop-filter: blur(6px);
+}
+ol {
+  padding-left: 1.35em;
+  text-align: left;
+}
+li {
+  padding: 0.19em 0 0.19em 0.23em;
+  font-weight: 650;
+}
+li::marker {
+  color: var(--violet);
+  font-weight: 900;
+}
+dialog p {
+  margin-top: 0.6em;
+}
+.actions {
+  justify-content: center;
+  margin-top: 1.1em;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.board,
+.quiz,
+.end {
+  width: min(94vw, 137vh, 1500px);
+  color: white;
+  text-align: center;
+}
+.turn {
+  justify-content: center;
+  gap: 1em;
+  font-size: clamp(19px, 3.1vh, 35px);
+  font-weight: 900;
+  margin-bottom: 1.8vh;
+  flex-wrap: wrap;
+}
+.turn strong {
+  display: inline-flex;
+  gap: 0.4em;
+  align-items: center;
+  font-size: 1.25em;
+  overflow-wrap: anywhere;
+}
+.turn strong:before {
+  content: '';
+  background: var(--colour);
+  height: 0.65em;
+  width: 0.65em;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+.turn span {
+  color: #d2d8ff;
+  font-size: 0.9em;
+}
+.scores {
+  display: grid;
+  grid-template-columns: repeat(var(--teams), minmax(0, 1fr));
+  gap: 12px;
+  font-size: clamp(18px, 2.55vh, 32px);
+}
+.player {
+  border-radius: 19px;
+  border: 3px solid var(--line);
+  background: var(--tint);
+  color: var(--ink);
+  gap: 0.3em;
+  padding: 0.36em 0.68em;
+  min-width: 0;
+  justify-content: center;
+}
+.player.active {
+  box-shadow:
+    0 0 0 4px #ffdd5a,
+    0 5px 18px #ffcc4477;
+}
+.player strong {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  font-size: 0.93em;
+}
+.player b {
+  margin-left: auto;
+  gap: 0.2em;
+}
+.map {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2vh 1vw;
+  position: relative;
+  margin: 2.5vh auto 3.2vh;
+}
+.orbit {
+  position: absolute;
+  width: 100%;
+  height: 98%;
+  pointer-events: none;
+}
+.orbit path {
+  stroke: #ddd6ff55;
+  stroke-width: 2;
+  stroke-dasharray: 6 7;
+  fill: none;
+}
+.destination {
+  font-size: clamp(17px, 2.6vh, 32px);
+  color: white;
+  position: relative;
+  text-shadow: 0 2px 5px #12103a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28em;
+  justify-content: start;
+  border-radius: 24px;
+}
+.sphere {
+  position: relative;
+  height: clamp(96px, 16.8vh, 210px);
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.sphere .world {
+  height: 100%;
+  max-width: 100%;
+  filter: drop-shadow(0 7px 9px #0d0b4855);
+}
+.secret .world {
+  height: 122%;
+  margin-bottom: 2.7vh;
+}
+.price {
+  position: absolute;
+  left: 55%;
+  bottom: 3%;
+  font-weight: 950;
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  color: var(--ink);
+  padding: 0.15em 0.48em;
+  text-shadow: none;
+  gap: 0.2em;
+}
+.destination:enabled .world {
+  animation: float 4s ease infinite;
+}
+.destination:enabled:hover .world {
+  filter: drop-shadow(0 0 20px #fce986ae);
+}
+[data-phase='choose'] .destination:disabled {
+  opacity: 0.5;
+  filter: grayscale(0.65);
+}
+.dock {
+  background: #faf8ff;
+  border-radius: 26px;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: space-between;
+  padding: 1em 1.25em;
+  gap: 1em;
+  color: var(--ink);
+  box-shadow: 0 7px 0 #271f61;
+  font-size: clamp(17px, 2.4vh, 28px);
+}
+.dock button {
+  white-space: nowrap;
+}
+.die {
+  width: 3.15em;
+  filter: drop-shadow(0 0 2px #4d3678);
+  transform: rotate(-9deg);
+}
+.tumble {
+  animation: tumble 0.25s linear infinite;
+}
+@keyframes tumble {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.budget {
+  gap: 1em;
+}
+.budget p {
+  font-size: 0.94em;
+  color: #5b567d;
+  margin-top: 0.1em;
+}
+.budget h2 {
+  font-size: 1.26em;
+}
+.quiz {
+  width: min(1000px, 90vw);
+}
+.quiz .turn {
+  margin-bottom: 3vh;
+}
+.question {
+  padding: 4.4% 5.2% 5.6%;
+  color: var(--ink);
+}
+.clock {
+  gap: 1em;
+  font-size: 1em;
+}
+.clock .secondary {
+  padding: 0.4em 0.9em;
+  font-size: 0.83em;
+}
+.track {
+  background: #e4e4f6;
+  border-radius: 2em;
+  overflow: hidden;
+  flex: 1;
+}
+#bar {
+  height: 0.75em;
+  background: linear-gradient(90deg, #7655e8, #3ea9f5);
+  border-radius: inherit;
+}
+.question h2,
+.feedback h2,
+.end h1 {
+  font-size: clamp(28px, 5.3vh, 65px);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  margin: 4.2% 0 5.2%;
+}
+.answers {
+  display: grid;
+  gap: 1.45vh;
+}
+.choice {
+  background: #edeaff;
+  border: 3px solid #c3b8ff;
+  padding: 0.35em 0.65em;
+  gap: 0.8em;
+  font-size: clamp(21px, 3.65vh, 42px);
+  border-radius: 20px;
+  text-align: left;
+}
+.choice span {
+  display: grid;
+  place-items: center;
+  background: #6948d8;
+  color: white;
+  border-radius: 12px;
+  width: 1.7em;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+}
+.choice:hover {
+  background: #fdf0b6;
+  border-color: #ffbe30;
+}
+.feedback {
+  width: min(710px, 92vw);
+  text-align: center;
+  padding: 2.4em 1.3em;
+  overflow-wrap: anywhere;
+}
+.feedback .world {
+  height: clamp(110px, 21vh, 245px);
+  max-width: 100%;
+  margin: auto;
+}
+.feedback h2 {
+  margin: 2% 0;
+}
+.summary {
+  justify-content: center;
+  gap: 8px;
+  margin: 1em auto;
+  color: #635aa4;
+  font-size: 0.9em;
+}
+.feedback button {
+  margin: auto;
+}
+.end {
+  max-width: 900px;
+  font-size: clamp(21px, 3.1vh, 34px);
+}
+.end h1 {
+  margin: 0 0 0.25em;
+  color: #ffdc56;
+  font-size: clamp(36px, 7vh, 88px);
+  text-shadow: 0 6px 0 #31216b;
+}
+.end .scores {
+  grid-template-columns: 1fr;
+  margin: 4vh 0;
+}
+.end .player {
+  display: grid;
+  grid-template-columns: auto minmax(110px, 1fr) 2fr auto;
+  text-align: left;
+  gap: 0.5em;
+}
+.end .player b {
+  grid-column: 4;
+  grid-row: 1;
+}
+.collection {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.claim {
+  font-size: 0.7em;
+}
+.claim .world {
+  width: 3em;
+  height: 3em;
+}
+.party {
+  z-index: 3;
+}
+.party i {
+  position: absolute;
+  top: -4%;
+  width: 13px;
+  height: 21px;
+  animation: fall 1.7s ease-in forwards;
+}
+@keyframes fall {
+  to {
+    transform: translate(40px, 110vh) rotate(780deg);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .setup {
+    width: min(90vw, 610px);
+  }
+  .saturn {
+    top: 5%;
+    left: -6%;
+    width: 32vw;
+  }
+  .mars {
+    right: -3%;
+    top: auto;
+    bottom: 6%;
+    width: 24vw;
+  }
+  .rocket {
+    display: none;
+  }
+  .hill {
+    width: 175%;
+    height: 21vh;
+  }
+  .logo {
+    width: 106%;
+    margin: 0 -3% 5%;
+  }
+  .map {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.6vh 0;
+  }
+  .orbit {
+    display: none;
+  }
+  .sphere {
+    height: 12vh;
+  }
+  .scores {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .board,
+  .quiz,
+  .end {
+    margin-top: 48px;
+  }
+  .turn {
+    gap: 0.45em;
+  }
+  .dock {
+    font-size: 17px;
+  }
+}
+@media (max-width: 700px) {
+  .setup {
+    font-size: clamp(15px, 4vw, 21px);
+    padding: 50px 0 34px;
+  }
+  .settings {
+    gap: 7px;
+  }
+  .setting {
+    flex-direction: column;
+    gap: 7px;
+    flex: 1;
+  }
+  .switch {
+    border-radius: 12px;
+  }
+  .switch button {
+    width: 2.25em;
+    height: 2em;
+    border-radius: 9px;
+  }
+  .names {
+    grid-template-columns: 1fr;
+  }
+  .panel,
+  dialog {
+    border-radius: 25px;
+    border-width: 4px;
+  }
+  #setup {
+    padding: 6% 5% 9%;
+  }
+  .instructions {
+    background: #251f64;
+    border-radius: 30px;
+    padding: 10px 17px;
+    margin-top: 26px;
+    font-size: 16px;
+  }
+  .team {
+    padding: 0.27em 0.6em;
+    border-radius: 14px;
+  }
+  .team input {
+    font-size: 17px;
+  }
+  .player {
+    font-size: 15px;
+    gap: 0.18em;
+    padding: 0.32em 0.3em;
+    border-radius: 14px;
+  }
+  .scores {
+    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .board,
+  .quiz,
+  .end {
+    margin-top: 53px;
+    width: 100%;
+    min-width: 0;
+  }
+  .turn {
+    font-size: 17px;
+  }
+  .destination {
+    font-size: 15px;
+  }
+  .dock {
+    flex-direction: column;
+    padding: 0.8em;
+    gap: 0.6em;
+    margin-bottom: 10px;
+  }
+  .dock button {
+    width: 100%;
+    padding: 0.5em;
+  }
+  .budget {
+    font-size: 15px;
+  }
+  .question {
+    padding: 18px;
+  }
+  .question h2 {
+    margin: 24px auto;
+  }
+  .end .player {
+    grid-template-columns: auto 1fr auto;
+  }
+  .end .player b {
+    grid-column: 3;
+  }
+  .collection {
+    grid-column: 1/-1;
+  }
+  .end .actions {
+    font-size: 17px;
+  }
+  nav {
+    gap: 8px;
+  }
+}
+@media (max-width: 1100px) and (min-aspect-ratio: 1/1) {
+  .board,
+  .quiz,
+  .end {
+    margin-top: 46px;
+  }
+  .saturn {
+    left: -7%;
+  }
+  .mars {
+    right: 1%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.visitors {
+  position: absolute;
+  display: flex;
+  bottom: 0;
+  right: 52%;
+  flex-direction: row-reverse;
+}
+.visitors span {
+  background: var(--tint);
+  border: 2px solid var(--colour);
+  border-radius: 50%;
+  margin-right: -5px;
+  padding: 2px;
+  box-shadow: 0 2px 4px #20194d66;
+}
+.visitors .mascot {
+  width: 1.36em;
+  height: 1.36em;
+}
+@media (max-width: 700px) {
+  .setup {
+    padding: 30px 0 0;
+  }
+  .saturn {
+    top: 1%;
+    left: -5%;
+    width: 26vw;
+  }
+  .hill {
+    height: auto;
+  }
+  .team {
+    padding: 0.18em 0.55em;
+  }
+  .setup .mascot {
+    width: 1.86em;
+    height: 1.86em;
+  }
+  .visitors .mascot {
+    width: 1.12em;
+    height: 1.12em;
+  }
+}
+@media (min-width: 701px) and (max-height: 720px) {
+  main {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+  .setup {
+    font-size: 18px;
+  }
+  .setup .logo {
+    width: 102%;
+    margin: 0 -1% 1.8%;
+  }
+  #setup {
+    padding: 4% 5% 5.5%;
+  }
+  .instructions {
+    margin-top: 4.4%;
+  }
+  .board {
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 701px) {
+  .instructions {
+    background: #211e61cf;
+    border-radius: 30px;
+    padding: 0.42em 1em;
+  }
+}
+
+</style>
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div>
+<nav aria-label="Game controls"></nav>
+<main id="app"></main>
+<dialog aria-labelledby="title"></dialog>
+<script id="game-rules">
+'use strict';
+function createGame(names, rounds = 3) {
+  if (!Array.isArray(names) || names.length < 2 || names.length > 4 || ![2, 3].includes(rounds)) {
+    throw new RangeError('Choose two to four teams and two or three rounds.')
+  }
+  const teams = Array.from(names, (name) => {
+    if (typeof name !== 'string' || !name.trim()) throw new TypeError('Each team needs a name.')
+    return { name: name.trim(), stars: 0, claims: [] }
+  })
+  return { teams, rounds, round: 1, current: 0, phase: 'roll', roll: 0, remaining: 0, target: null }
+}
+
+function play(game, action, value) {
+  switch (action) {
+    case 'roll':
+      if (game.phase !== 'roll' || !Number.isInteger(value) || value < 1 || value > 6) return false
+      game.roll = game.remaining = value
+      game.phase = 'choose'
+      return true
+
+    case 'visit':
+      if (
+        game.phase !== 'choose' ||
+        typeof value?.id !== 'string' ||
+        !value.id.trim() ||
+        ![1, 2, 3, 6].includes(value.cost) ||
+        value.cost > game.remaining
+      )
+        return false
+      game.target = { ...value }
+      game.remaining -= value.cost
+      game.phase = 'question'
+      return true
+
+    case 'answer':
+      if (game.phase !== 'question' || typeof value !== 'boolean') return false
+      if (value) {
+        const team = game.teams[game.current]
+        team.stars += game.target.cost
+        team.claims.push(game.target.id)
+      }
+      game.phase = 'result'
+      return true
+
+    case 'continue':
+      if (game.phase !== 'result') return false
+      game.target = null
+      if (game.remaining > 0) {
+        game.phase = 'choose'
+        return true
+      }
+      break
+
+    case 'finish':
+      if (game.phase !== 'choose') return false
+      break
+
+    default:
+      return false
+  }
+
+  game.roll = game.remaining = 0
+  game.phase = 'roll'
+  if (game.current + 1 < game.teams.length) {
+    game.current++
+  } else if (game.round < game.rounds) {
+    game.current = 0
+    game.round++
+  } else {
+    game.phase = 'end'
+  }
+  return true
+}
+
+const trivia = {
+  1: [
+    ['Which animals pull Santa’s sleigh?', 'Reindeer', 'Penguins', 'Polar bears'],
+    ['What do you usually hang by the fireplace for Santa?', 'A stocking', 'A swimsuit', 'A sun hat'],
+    ['Which month has Christmas Day?', 'December', 'July', 'February'],
+    ['Where does Santa live in Christmas stories?', 'The North Pole', 'The Moon', 'The jungle'],
+    ['Which vegetable often makes a snowman’s nose?', 'Carrot', 'Pea', 'Cabbage'],
+    ['What colour is Rudolph’s glowing nose?', 'Red', 'Blue', 'Green'],
+    ['What can you pull at Christmas to get a paper hat?', 'A cracker', 'A sleigh', 'A candle'],
+    ['What do elves make in Santa’s workshop?', 'Toys', 'Rainbows', 'Thunder'],
+    ['What is a candy cane shaped like?', 'A hook', 'A ball', 'A cube'],
+    ['Which tree has needles instead of flat leaves?', 'Fir', 'Apple', 'Oak'],
+    ['What do you tie into a bow on a present?', 'Ribbon', 'Snow', 'Pebbles'],
+    ['What do we call the day before Christmas Day?', 'Christmas Eve', 'Boxing Day', 'New Year’s Eve'],
+    ['What jingles on Santa’s sleigh?', 'Bells', 'Pillows', 'Boots'],
+    ['Which bird is famous for its red breast?', 'Robin', 'Crow', 'Swan'],
+    ['What happens to a snowball in a warm room?', 'It melts', 'It bounces', 'It grows'],
+    ['Which of these is a Christmas song?', 'Silent Night', 'Old MacDonald', 'Three Blind Mice'],
+    ['Which animal has a very long neck?', 'Giraffe', 'Pig', 'Hedgehog'],
+    ['Which animal carries its home on its back?', 'Snail', 'Cat', 'Cow'],
+    ['What do honeybees make from nectar?', 'Honey', 'Cheese', 'Milk'],
+    ['What is a baby dog called?', 'Puppy', 'Kitten', 'Calf'],
+    ['Which animal has black and white stripes?', 'Zebra', 'Lion', 'Camel'],
+    ['Which bird can swim but cannot fly?', 'Penguin', 'Eagle', 'Sparrow'],
+    ['What can a caterpillar turn into?', 'Butterfly', 'Spider', 'Snail'],
+    ['Which of these animals has a trunk?', 'Elephant', 'Mouse', 'Otter'],
+    ['Which animal says ‘moo’?', 'Cow', 'Goat', 'Horse'],
+    ['Which animal builds a dam with branches?', 'Beaver', 'Rabbit', 'Parrot'],
+    ['Which animal has a pouch for its joey?', 'Kangaroo', 'Tiger', 'Fox'],
+    ['How many legs does a spider have?', '8', '6', '4'],
+    ['Which of these is a fish?', 'Shark', 'Dolphin', 'Whale'],
+    ['Where do polar bears live in the wild?', 'The Arctic', 'The Sahara', 'The rainforest'],
+    ['What do we call a baby duck?', 'Duckling', 'Gosling', 'Lamb'],
+    ['What planet do we live on?', 'Earth', 'Saturn', 'Venus'],
+    ['What lights up our daytime sky?', 'The Sun', 'A torch', 'A comet'],
+    ['What do astronauts wear on a spacewalk?', 'A spacesuit', 'Pyjamas', 'A tracksuit'],
+    ['Which vehicle can blast off into space?', 'A rocket', 'A bicycle', 'A canoe'],
+    ['Which planet is called the Red Planet?', 'Mars', 'Earth', 'Neptune'],
+    ['What is Earth’s natural satellite?', 'The Moon', 'The Sun', 'Mars'],
+    ['What helps you see distant stars up close?', 'A telescope', 'A microscope', 'A mirror'],
+    ['What shape does a full Moon look like?', 'A circle', 'A square', 'A triangle'],
+    ['What is 3 plus 4?', '7', '6', '8'],
+    ['How many wheels do two bicycles have in total?', '4', '3', '6'],
+    ['You have 5 biscuits and eat 2. How many remain?', '3', '2', '7'],
+    ['How many sides does a triangle have?', '3', '4', '5'],
+    ['How many socks make five pairs?', '10', '8', '12'],
+    ['Which number comes just after 19?', '20', '18', '21'],
+    ['What is double 5?', '10', '15', '25'],
+    ['How many eggs are in a dozen?', '12', '10', '6'],
+    ['Which of these numbers is smallest?', '2', '9', '5'],
+    ['Two elves get 3 hats each. How many hats is that?', '6', '5', '8'],
+    ['Which shape has four equal sides and four right angles?', 'Square', 'Circle', 'Triangle'],
+    ['How many minutes are in an hour?', '60', '30', '100'],
+    ['What is half of 8?', '4', '2', '6'],
+    ['Count in twos. What comes after 8?', '10', '9', '12'],
+    ['What fits into a door lock?', 'A key', 'A sock', 'A spoon'],
+    ['Which of these fruits has a yellow peel?', 'Banana', 'Blueberry', 'Strawberry'],
+    ['What colour do you get by mixing blue and yellow paint?', 'Green', 'Purple', 'Orange'],
+    ['Which day comes after Friday?', 'Saturday', 'Thursday', 'Sunday'],
+    ['How many days are in a week?', '7', '5', '10'],
+    ['Which of these tells you the time?', 'A clock', 'A ruler', 'A compass'],
+    ['What does water become when it freezes?', 'Ice', 'Steam', 'Sand'],
+    ['Which instrument has black and white keys?', 'Piano', 'Trumpet', 'Drum'],
+    ['What do you wear on your hands to keep them warm?', 'Gloves', 'Shoes', 'Earmuffs'],
+    ['Which meal usually starts the day?', 'Breakfast', 'Lunch', 'Supper'],
+    ['Which of these has a front and back cover?', 'A book', 'A spoon', 'A balloon'],
+    ['Which sport uses a bat, a ball and wickets?', 'Cricket', 'Swimming', 'Cycling'],
+    ['How many colours are usually named in a rainbow?', '7', '3', '12'],
+    ['Which direction is opposite to north?', 'South', 'East', 'West'],
+    ['Which of these grows underground?', 'A potato', 'A plum', 'A grape'],
+    ['What is the opposite of ‘empty’?', 'Full', 'Tall', 'Wide'],
+    ['What do you use to sweep the floor?', 'A broom', 'A kettle', 'A comb'],
+    ['Which month starts the year?', 'January', 'March', 'November'],
+    ['Which word rhymes with ‘snow’?', 'Glow', 'New', 'Shoe'],
+    ['What do you open to keep the rain off your head?', 'An umbrella', 'A purse', 'A drawer'],
+    ['Which of these animals can fly?', 'Bat', 'Badger', 'Bear'],
+  ],
+  2: [
+    ['How many points does a typical snowflake have?', '6', '5', '8'],
+    ['Which date is Boxing Day in the UK?', '26 December', '24 December', '31 December'],
+    ['In ‘Jingle Bells’, how many horses pull the sleigh?', '1', '2', '4'],
+    ['Which bird sits in a pear tree in a Christmas song?', 'Partridge', 'Peacock', 'Parrot'],
+    ['Which Christmas plant has prickly leaves and red berries?', 'Holly', 'Mistletoe', 'Ivy'],
+    ['Which word means a traditional Christmas song?', 'Carol', 'Novel', 'Sonnet'],
+    ['What do people traditionally do under mistletoe?', 'Kiss', 'Clap', 'Whistle'],
+    ['Which ballet features the Sugar Plum Fairy?', 'The Nutcracker', 'Swan Lake', 'Sleeping Beauty'],
+    ['Which is the largest planet in our Solar System?', 'Jupiter', 'Earth', 'Mars'],
+    ['Which of these planets is closest to the Sun?', 'Mercury', 'Venus', 'Earth'],
+    ['How many planets orbit the Sun in our Solar System?', '8', '9', '12'],
+    ['What is the name of our galaxy?', 'The Milky Way', 'Andromeda', 'The Whirlpool'],
+    ['How long does Earth take to travel around the Sun?', 'One year', 'One day', 'One month'],
+    ['Which gas do we need from the air to breathe?', 'Oxygen', 'Helium', 'Hydrogen'],
+    ['What makes ocean water taste salty?', 'Dissolved salts', 'Seaweed', 'Sand'],
+    ['Which mammal lays eggs?', 'Platypus', 'Dolphin', 'Koala'],
+    ['What do we call a group of lions?', 'A pride', 'A shoal', 'A flock'],
+    ['How many arms does an octopus have?', '8', '6', '10'],
+    ['Which animal is the fastest runner on land?', 'Cheetah', 'Lion', 'Horse'],
+    ['What is a young frog called before it grows legs?', 'Tadpole', 'Duckling', 'Gosling'],
+    ['Which bird is the tallest in the world?', 'Ostrich', 'Emu', 'Flamingo'],
+    ['Where is the Eiffel Tower?', 'Paris', 'Rome', 'Madrid'],
+    ['Which is Earth’s largest ocean?', 'Pacific', 'Atlantic', 'Indian'],
+    ['Which continent contains Brazil?', 'South America', 'Africa', 'Europe'],
+    ['Which is the largest of these units of length?', 'Kilometre', 'Metre', 'Centimetre'],
+    ['How many letters are in the English alphabet?', '26', '24', '28'],
+    ['How many days does February have in a leap year?', '29', '28', '30'],
+    ['How many strings does a standard violin have?', '4', '6', '8'],
+    ['Which sport uses a shuttlecock?', 'Badminton', 'Tennis', 'Squash'],
+    ['Which number is odd?', '17', '12', '24'],
+    ['What is a quarter of 20?', '5', '4', '10'],
+    ['Santa has 4 sacks with 6 gifts each. How many gifts?', '24', '20', '28'],
+    ['How many minutes are in an hour and a half?', '90', '75', '120'],
+    ['A sleigh leaves at 3 pm. What time is it 45 minutes later?', '3.45 pm', '4.15 pm', '3.30 pm'],
+    ['Which shape has six sides?', 'Hexagon', 'Pentagon', 'Octagon'],
+    ['How many baubles remain if 9 of 21 break?', '12', '11', '13'],
+    ['What is 7 times 8?', '56', '48', '64'],
+    ['Which number is missing from 3, 6, 9, __, 15?', '12', '11', '13'],
+  ],
+  3: [
+    ['Two dozen parcels hold 3 gifts each. How many gifts?', '72', '36', '48'],
+    ['Who wrote ‘A Christmas Carol’?', 'Charles Dickens', 'Jane Austen', 'Roald Dahl'],
+    ['In ‘The Twelve Days of Christmas’, how many geese lay eggs?', '6', '5', '7'],
+    ['Which ballet composer wrote ‘The Nutcracker’?', 'Tchaikovsky', 'Mozart', 'Beethoven'],
+    ['If 25 December is day 1, what date is day 12?', '5 January', '6 January', '4 January'],
+    ['Which planet comes between Earth and Jupiter?', 'Mars', 'Saturn', 'Venus'],
+    ['Which planet has the shortest year?', 'Mercury', 'Earth', 'Jupiter'],
+    ['Which planet is famous for its Great Red Spot?', 'Jupiter', 'Mars', 'Neptune'],
+    ['What force keeps the Moon in orbit around Earth?', 'Gravity', 'Friction', 'Magnetism'],
+    ['What do we call a rock from space that lands on Earth?', 'Meteorite', 'Comet', 'Star'],
+    ['Which is the largest animal alive today?', 'Blue whale', 'African elephant', 'Whale shark'],
+    ['What is a baby goat called?', 'Kid', 'Calf', 'Cub'],
+    ['Which of these is a marsupial?', 'Wombat', 'Badger', 'Porcupine'],
+    ['Which part of a plant absorbs most of its water?', 'Roots', 'Flowers', 'Leaves'],
+    ['Which is the longest side of a right-angled triangle?', 'Hypotenuse', 'Radius', 'Diameter'],
+    ['Which is the capital of Australia?', 'Canberra', 'Sydney', 'Melbourne'],
+    ['What is the currency of Japan?', 'Yen', 'Won', 'Rupee'],
+    ['Which language do most people in Brazil speak?', 'Portuguese', 'Spanish', 'French'],
+    ['How many faces does a cube have?', '6', '8', '12'],
+    ['What is three quarters of 28?', '21', '14', '24'],
+    ['How many seconds are in 4 minutes?', '240', '160', '200'],
+    ['You share 45 stars equally among 5 elves. How many each?', '9', '8', '7'],
+    ['How many centimetres make two and a half metres?', '250', '205', '25'],
+    ['What is the next square number after 25?', '36', '30', '49'],
+    ['Which of these numbers is prime?', '23', '21', '27'],
+    ['Santa saves £3 on a £12 hat. What fraction does he save?', 'A quarter', 'A third', 'A half'],
+  ],
+  6: [
+    ['Santa passes the elf in second place. Where is Santa now?', 'Second', 'First', 'Third'],
+    ['How many months have at least 28 days?', 'All 12', 'Only 1', 'Only 11'],
+    ['Which weighs more, 1 kg of tinsel or 1 kg of coal?', 'Equal weight', 'The tinsel', 'The coal'],
+    ['How many cuts make 6 slices from one log without stacking?', '5', '6', '7'],
+    ['What is the smallest positive multiple of 2, 3 and 5?', '30', '15', '60'],
+    ['Write every number from 1 to 19. How many 1s appear?', '12', '10', '11'],
+    ['Santa folds a sheet in half three times. How many layers?', '8', '6', '9'],
+    ['4 elves share one high-five per pair. How many high-fives?', '6', '8', '12'],
+    ['At 90 km/h, how far does a sleigh fly in 20 minutes?', '30 km', '45 km', '20 km'],
+    ['Two reindeer and three elves dance. How many legs in total?', '14', '12', '16'],
+    ['How many edges meet at one corner of a cube?', '3', '4', '6'],
+    ['Double a rocket’s speed of 5 km/h twice. What speed now?', '20 km/h', '15 km/h', '25 km/h'],
+    ['If tomorrow is Friday, what day was it two days ago?', 'Tuesday', 'Wednesday', 'Monday'],
+    ['Santa has 10 hats. All but 3 blow away. How many are left?', '3', '7', '10'],
+  ],
+}
+
+</script>
+<script>
+'use strict';
+// Artwork is generated locally, including the lettering, faces and snowy skyline.
+const svg = (body, box = '0 0 100 100', cls = '') =>
+  `<svg aria-hidden="true" class="${cls}" viewBox="${box}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`
+const circle = (x, y, r, fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`
+const starPath = 'M0 -20 Q2 -4 5 -4 L19 0 Q4 2 4 5 L0 20 Q-2 4 -5 4 L-19 0 Q-4 -2 -4 -5Z'
+const sparkle = (x, y, s, fill = '#fff4bb') =>
+  `<path transform="translate(${x} ${y}) scale(${s})" fill="${fill}" d="${starPath}"/>`
+function logo() {
+  const paths = {
+    P: 'M6 56V8H24C49 7 48 37 23 36H6',
+    L: 'M7 7V55H38',
+    A: 'M3 55L17 8H28L42 55M9 42H35',
+    N: 'M6 55V8L40 55V8',
+    E: 'M36 8H6V55H37M7 31H31',
+    T: 'M3 8H41M22 8V55',
+    G: 'M39 13C26 -1 3 9 5 33Q6 63 41 53V34H28',
+    R: 'M6 56V8H25C48 8 46 35 24 34H7M24 34L42 55',
+    B: 'M6 8V55H25C50 55 46 31 25 31H7H24C44 31 44 8 24 8Z',
+  }
+  const word = 'PLANETGRAB'
+  const letters = [0, 58, 112, 177, 239, 294, 376, 442, 509, 575].map((x, i) => {
+    const angle = (x - 280) * 0.032
+    return `<path transform="translate(${26 + x} ${74 + Math.pow((x - 280) / 62, 2)}) rotate(${angle} 22 30)" d="${paths[word[i]]}"/>`
+  })
+  const layer = (width, fill, other, dy) =>
+    `<g transform="translate(0 ${dy})" stroke-width="${width}">${letters.map((s, i) => `<g stroke="${i < 6 ? fill : other}">${s}</g>`).join('')}</g>`
+  return svg(
+    `<g fill="none" stroke-linejoin="round" stroke-linecap="round">
+   ${layer(30, '#16133f', '#16133f', 8)}${layer(28, '#211949', '#211949', 0)}
+   ${layer(19, '#8c9ee7', '#e67227', 6)}${layer(18, '#fffdf6', '#ffcf39', 0)}
+   </g><g transform="translate(332 37) rotate(-4)">
+   <path d="M-109 -9L-155 -12L-141 8L-157 26L-96 25L-96 0M105 -9L154 -12L142 8L158 26H98Z" fill="#df2c53" stroke="#241542" stroke-width="6" stroke-linejoin="round"/>
+   <rect x="-113" y="-28" width="226" height="61" rx="19" fill="#b01643" stroke="#211641" stroke-width="6"/>
+   <rect x="-112" y="-28" width="224" height="53" rx="17" fill="#fb4462"/>
+   <path d="M-99 -20H99" stroke="#ff8791" stroke-width="3" stroke-linecap="round"/>
+   <text x="0" y="13" fill="white" font-size="39" font-weight="1000" text-anchor="middle" letter-spacing="2" textLength="173" lengthAdjust="spacingAndGlyphs">SANTA’S</text></g>
+   ${sparkle(95, 49, 0.78)}${sparkle(557, 42, 0.88, '#ffda55')}${sparkle(584, 23, 0.33)}`,
+    '0 -8 665 188',
+    'logo',
+  )
+}
+function face(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><g fill="#26193e">
+ <ellipse cx="-19" cy="0" rx="4.6" ry="6.8"/><ellipse cx="19" cy="0" rx="4.6" ry="6.8"/></g>
+ ${circle(-20, -2, 1.55, 'white')}${circle(18, -2, 1.55, 'white')}
+ <g fill="#ff778a" opacity=".87"><ellipse cx="-28" cy="8" rx="6.7" ry="3.7"/><ellipse cx="28" cy="8" rx="6.7" ry="3.7"/></g>
+ <path d="M-6 6 Q0 15 6 6" stroke="#29183f" stroke-width="3.6" fill="none" stroke-linecap="round"/></g>`
+}
+const palettes = [
+  ['#ffdad7', '#ff8694', '#e64377', '#992662'],
+  ['#fff4a4', '#fdb446', '#f36334', '#b02750'],
+  ['#c4fff1', '#47e2d1', '#19a7cc', '#4051aa'],
+  ['#ebceff', '#ba89ff', '#8751df', '#473494'],
+  ['#d3f5ff', '#68baff', '#4475ea', '#4734a2'],
+  ['#ffe996', '#ffbe27', '#ff820c', '#c63956'],
+]
+let uid = 0
+const hat = `<path d="M-36 0Q-18 -68 16 -53Q41 -46 45 -27Q26 -36 24 -24L34 2Z" fill="#cc2147"/>
+ <path d="M-35 -2Q-11 -78 32 -44Q6 -48 7 -27L14 1Z" fill="#ff3c53"/>
+ <path d="M-21 -23Q-14 -38 -4 -42" fill="none" stroke="#ff9c92" stroke-width="5" stroke-linecap="round"/>
+ <rect x="-43" y="-9" width="85" height="21" rx="10" fill="#c8dafa"/><rect x="-42" y="-10" width="83" height="16" rx="8" fill="#fffdf5"/>
+ ${circle(45, -26, 12, '#c8dafa')}${circle(44, -29, 11, '#fffdf5')}`
+function planet(index, custom = '') {
+  const id = 'p' + uid++,
+    c = palettes[index]
+  const ring = index === 2 || index === 3
+  const tilt = index === 2 ? -17 : 17
+  const secret = index === 5
+  const stripes = `<g fill="none" stroke-linecap="round">
+ <path d="M-65 -42Q-42 -25 10 -32T66 -49M-76 33Q-19 19 28 34T66 32" stroke="${c[0]}" stroke-width="10" opacity=".29"/>
+ <path d="M-60 -21Q-34 -14 -21 -17M21 -21Q54 -22 60 -36M-39 44L1 47" stroke="${c[0]}" stroke-width="4" opacity=".47"/></g>`
+  const craters = [
+    [-38, -16, 10],
+    [35, -30, 8],
+    [26, 35, 12],
+    [-32, 28, 6],
+    [-20, -33, 4],
+    [38, 18, 4],
+  ]
+    .map(([x, y, r]) => `<g opacity=".32">${circle(x, y + 2, r, c[0])}${circle(x, y, r, c[3])}</g>`)
+    .join('')
+  const band = `<ellipse rx="86" ry="15" fill="none" stroke="#cb6a37" stroke-width="10"/><ellipse cy="-2" rx="86" ry="15" fill="none" stroke="#ffcf56" stroke-width="9"/><ellipse cy="-5" rx="86" ry="15" fill="none" stroke="#fff2ad" stroke-width="3"/>`
+  return svg(
+    `<defs><radialGradient id="${id}" cx="32%" cy="24%" r="78%">
+ ${c.map((fill, i) => `<stop offset="${[0, 0.43, 0.84, 1][i]}" stop-color="${fill}"/>`).join('')}</radialGradient>
+ <clipPath id="${id}disk"><circle r="55"/></clipPath><clipPath id="${id}front"><rect x="-99" width="198" height="36"/></clipPath></defs>
+ <g transform="translate(100 109) rotate(${tilt * 0.44})">
+ ${ring ? `<g transform="rotate(${tilt})">${band}</g>` : ''}
+ ${circle(0, 0, 56, '#241c55')}${circle(0, 0, 55, 'url(#' + id + ')')}
+ <g clip-path="url(#${id}disk)">${index % 2 || ring ? stripes : craters}
+ ${index === 0 || index === 4 ? `<path d="M-59 -22Q-40 -10 -33 -22C-18 -12 -11 -21 -6 -23Q13 -11 25 -21Q34 -12 47 -20L60 -24V-65H-60Z" fill="#caddff"/><path d="M-59 -27Q-40 -15 -33 -27C-18 -17 -11 -26 -6 -28Q13 -16 25 -26Q34 -17 47 -25L60 -29V-65H-60Z" fill="#fffdfb"/>` : ''}
+ <path d="M-39 -23Q-33 -35 -21 -39" stroke="white" stroke-width="5" opacity=".55" stroke-linecap="round" fill="none"/></g>
+ ${face(0, ring ? -10 : 1, ring ? 0.91 : 1.06)}
+ ${ring ? `<g transform="rotate(${tilt})"><g clip-path="url(#${id}front)">${band}</g></g>` : ''}
+ ${custom === 'hat' || secret ? `<g transform="translate(11 -44) rotate(14) scale(.9)">${hat}</g>` : ''}
+ ${secret ? `<text y="43" text-anchor="middle" font-size="32" font-weight="900" fill="white">?</text>` : ''}</g>`,
+    custom || secret ? '0 0 200 185' : ring ? '3 38 194 140' : '29 38 142 140',
+    'world',
+  )
+}
+function mascot(i) {
+  const art = [
+    `<path d="M32 40L21 24L21 7M21 24L8 18M68 40L79 24L79 7M79 24L92 18" fill="none" stroke="#6e372d" stroke-width="8" stroke-linecap="round"/>
+ <path d="M30 41Q-6 19 8 49Q17 63 31 54M70 41Q106 19 92 49Q83 63 69 54" fill="#a85427"/>
+ <rect x="19" y="28" width="62" height="64" rx="29" fill="#bd6937"/><ellipse cx="50" cy="73" rx="22" ry="16" fill="#ffe1ac"/>
+ ${circle(36, 55, 4, '#332036')}${circle(64, 55, 4, '#332036')}${circle(50, 67, 10, '#ef304c')}${circle(47, 64, 3, '#ffadac')}`,
+    `<path d="M22 49L3 43Q4 68 25 71M78 49L97 43Q96 68 75 71" fill="#e9986b"/><rect x="18" y="26" width="64" height="66" rx="26" fill="#ffcb91"/>
+ <path d="M19 46Q24 -12 82 15Q62 20 83 48Z" fill="#078866"/>${circle(83, 14, 9, '#ffc445')}<rect x="13" y="36" width="74" height="14" rx="7" fill="#f34555"/>${face(50, 65, 0.72)}`,
+    `<rect x="19" y="76" width="62" height="21" rx="10" fill="#f34a5c"/>${circle(50, 56, 35, 'white')}
+ <path d="M19 39Q14 3 59 8L82 38" fill="#407bdd"/>${circle(61, 10, 9, 'white')}<rect x="12" y="30" width="76" height="14" rx="7" fill="#234cac"/>
+ ${circle(36, 56, 4, '#251d4a')}${circle(64, 56, 4, '#251d4a')}<path d="M45 62L73 68L45 71" fill="#ff8027"/>
+ <path d="M38 76Q50 85 61 76" fill="none" stroke="#252044" stroke-width="3" stroke-linecap="round"/>`,
+    `<rect x="12" y="10" width="76" height="82" rx="36" fill="#252044"/><path d="M50 40Q21 20 20 62C20 99 80 99 80 62Q79 20 50 40" fill="white"/>
+ ${circle(36, 53, 5, '#251d4a')}${circle(64, 53, 5, '#251d4a')}<path d="M37 63L50 58L63 63L50 72Z" fill="#ff932e"/><rect x="19" y="80" width="62" height="13" rx="6" fill="#8854e9"/>`,
+  ]
+  return svg(art[i], '0 0 100 100', 'mascot')
+}
+
+function backdrop() {
+  let seed = 132
+  const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+  const stars = Array.from({ length: 310 }, (_, i) => {
+    const x = rnd() * 1600,
+      y = rnd() * 950
+    return i % 16 === 0
+      ? sparkle(x, y, rnd() * 0.6 + 0.27, i % 3 ? '#ffe193' : '#a7f7ff')
+      : circle(x, y, rnd() * 1.9 + 0.55, ['#8ea5ff', '#b0bafa', '#fff', '#7774ce'][i % 4])
+  }).join('')
+  const trees = Array.from({ length: 68 }, (_, i) => {
+    const x = rnd() * 1640 - 20,
+      y = 205 + Math.sin(x / 180) * 25,
+      h = 24 + rnd() * 84
+    return `<path transform="translate(${x} ${y}) scale(${h / 100})" fill="#403b96" d="M0 -100L-24 -40H-16L-35 0H35L16 -40H24Z"/>`
+  }).join('')
+  function pine(x, y, h) {
+    const layers = [0, 1, 2]
+      .map(
+        (i) => `<g transform="translate(0 ${i * 34}) scale(${0.65 + 0.18 * i})">
+   <path d="M0 -72L-44 4Q0 24 44 4Z" fill="#193974"/>
+   <path d="M0 -72Q-17 -36 -44 -6Q-48 4 -31 1L-21 -1Q-8 11 5 1Q23 9 31 -3Q50 4 42 -8Z" fill="#a5caff"/>
+   <path d="M0 -72Q-17 -36 -44 -6Q-34 -4 -19 -12Q-7 -2 5 -10Q21 -4 26 -15L42 -8Z" fill="#f0faff"/>
+   ${circle(-18, 6, 3.7, '#ffad44')}${circle(19, 4, 4, i === 1 ? '#ff6788' : '#51ebc2')}${circle(3, 10, 3, '#ffef95')}</g>`,
+      )
+      .join('')
+    return `<g transform="translate(${x} ${y}) scale(${h / 152}) translate(0 -80)">${layers}</g>`
+  }
+  const hill = svg(
+    `<path d="M0 155Q221 115 407 177T940 145T1600 175V290H0Z" fill="#6054b9"/>${trees}
+ <path d="M0 123Q320 218 726 231T1600 116V300H0Z" fill="#85b4fa"/>
+ <path d="M0 130Q274 222 835 236T1600 120V300H0Z" fill="#cfebff"/>
+ ${pine(37, 205, 203)}${pine(182, 213, 118)}${pine(1546, 206, 218)}${pine(1450, 193, 130)}
+ <path d="M0 191Q160 154 406 236T920 259T1600 170V300H0Z" fill="#a5cafa"/>
+ <path d="M0 179Q159 157 400 238T960 253T1600 166V300H0Z" fill="#e5f7ff"/>
+ ${pine(98, 254, 170)}${pine(248, 245, 86)}${pine(1390, 248, 111)}${pine(1510, 282, 179)}
+ <path d="M0 250Q165 224 412 280T980 279T1600 231V310H0Z" fill="#fff"/>`,
+    '0 0 1600 300',
+    'hill',
+  )
+  return (
+    svg(stars, '0 0 1600 960', 'stars') +
+    hill +
+    `<div class="saturn">${planet(2, 'hat')}</div><div class="mars">${planet(0)}</div>
+ <div class="rocket">${svg(`<g transform="rotate(36 50 50)"><path d="M38 68Q35 86 50 99Q65 86 62 68" fill="#f7873d"/><path d="M43 68L50 92L57 68" fill="#ffe576"/><path d="M38 44Q18 48 22 79L41 67M62 44Q82 48 78 79L59 67" fill="#ee3c67"/><path d="M38 73Q19 31 50 2Q81 31 62 73Z" fill="#d6eaff"/><path d="M38 73Q19 31 50 2Q65 37 49 73" fill="white"/><path d="M33 27Q39 11 50 2Q61 11 67 27Z" fill="#ff4867"/>${circle(50, 43, 12, '#354490')}${circle(50, 43, 8, '#46dbee')}${circle(47, 40, 3, 'white')}</g>`)}</div>`
+  )
+}
+const icons = {
+  sound: '<path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M17 8q4 4 0 8m3-12q7 8 0 16"/>',
+  mute: '<path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="m17 9 5 6m0-6-5 6"/>',
+  full: '<path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 5 2q-2 1-2 3m0 3v.2"/>',
+  play: '<path d="M5 4Q5 2 7 3L21 11Q23 12 21 13L7 21Q5 22 5 20Z" fill="currentColor"/>',
+  back: '<path d="M6 5v5h5M6 10a8 8 0 1 1 0 6"/>',
+  close: '<path d="m5 5 14 14M5 19 19 5"/>',
+  star: '<path fill="#ffcf39" stroke="#f99521" stroke-width="1.4" d="M12 1L15.4 8L23 9L17.5 14.5L19 22L12 18.4L5 22L6.5 14.5L1 9L8.6 8Z"/>',
+}
+function icon(name) {
+  return svg(
+    `<g stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" fill="none">${icons[name]}</g>`,
+    '0 0 24 24',
+    'icon',
+  )
+}
+function die(n) {
+  const pips = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]]
+  return svg(
+    `<rect x="2" y="5" width="44" height="42" rx="10" fill="#ada4d6"/><rect x="2" y="1" width="44" height="42" rx="10" fill="white"/>${pips[n].map((p) => circle(12 + (p % 3) * 12, 10 + Math.floor(p / 3) * 12, 4, '#292052')).join('')}`,
+    '0 0 48 48',
+    'die',
+  )
+}
+
+const $ = (s) => document.querySelector(s)
+const app = $('#app'),
+  modal = $('dialog')
+const defaults = ['Reindeer', 'Elves', 'Snowfolk', 'Penguins']
+const worlds = [
+  { id: 'Marshmallow Mars', cost: 1, art: 0 },
+  { id: 'Gingerbread Jupiter', cost: 2, art: 1 },
+  { id: 'Disco Saturn', cost: 3, art: 2 },
+  { id: 'Plum Pudding Pluto', cost: 1, art: 3 },
+  { id: 'Snowball Neptune', cost: 2, art: 4 },
+  { id: 'Santa’s Secret Planet', cost: 6, art: 5 },
+]
+const escapeText = (value) =>
+  value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+const button = (action, label, cls = '', val = '') =>
+  `<button type="button" class="${cls}" data-action="${action}" data-value="${val}">${label}</button>`
+const tool = (action, label, picture) =>
+  `<button aria-label="${label}" title="${label}" data-action="${action}">${icon(picture)}</button>`
+const costLabel = (n) => `${n} star${n === 1 ? '' : 's'}`
+const names = ['', '', '', '']
+let count = 2,
+  rounds = 3,
+  game = null,
+  deck,
+  question,
+  correct,
+  reason,
+  audio,
+  sound = true
+let tick,
+  deadline,
+  pausedTime,
+  rolling = false
+const duration = 20000
+const team = () => game.teams[game.current]
+const shuffle = (items) => {
+  const list = [...items]
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[list[i], list[j]] = [list[j], list[i]]
+  }
+  return list
+}
+function chime(...notes) {
+  if (!sound || !window.AudioContext) return
+  try {
+    audio ??= new AudioContext()
+    if (audio.state === 'suspended') audio.resume()
+    notes.forEach((n, i) => {
+      const osc = audio.createOscillator(),
+        gain = audio.createGain(),
+        t = audio.currentTime + i * 0.1
+      osc.frequency.value = n
+      gain.gain.setValueAtTime(0.05, t)
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.4)
+      osc.connect(gain).connect(audio.destination)
+      osc.start(t)
+      osc.stop(t + 0.42)
+    })
+  } catch {
+    sound = false
+  }
+}
+function controls() {
+  $('nav').innerHTML =
+    tool('help', 'How to play', 'help') +
+    tool('sound', sound ? 'Mute sound' : 'Enable sound', sound ? 'sound' : 'mute') +
+    (document.fullscreenEnabled
+      ? tool('full', document.fullscreenElement ? 'Exit full screen' : 'Full screen', 'full')
+      : '')
+}
+function setup() {
+  clearInterval(tick)
+  game = null
+  document.body.dataset.phase = 'setup'
+  const picker = (what, options, value) =>
+    `<div class="setting"><span>${what}</span><div class="switch" role="group" aria-label="${what}">${options.map((n) => `<button type="button" aria-pressed="${n === value}" data-action="${what}" data-value="${n}">${n}</button>`).join('')}</div></div>`
+  app.innerHTML = `<section class="setup">
+ <h1 aria-label="Santa’s Planet Grab">${logo()}</h1>
+ <form class="panel" id="setup">
+ <div class="settings">${picker('Teams', [2, 3, 4], count)}${picker('Rounds', [2, 3], rounds)}</div>
+ <div class="label">Team names <span>(optional)</span></div>
+ <div class="names">${names
+   .slice(0, count)
+   .map(
+     (name, i) =>
+       `<label class="team t${i}">${mascot(i)}<input aria-label="Team ${i + 1} name" maxlength="14" autocomplete="off" value="${escapeText(name)}" placeholder="${defaults[i]}"></label>`,
+   )
+   .join('')}</div>
+ <button type="submit" class="primary start">${icon('play')} Start game</button></form>
+ <button type="button" class="instructions" data-action="help">${icon('help')} How to play</button></section>`
+  $('#setup').oninput = () => document.querySelectorAll('input').forEach((node, i) => (names[i] = node.value))
+  $('#setup').onsubmit = (e) => {
+    e.preventDefault()
+    begin()
+  }
+}
+function begin() {
+  game = createGame(
+    names.slice(0, count).map((s, i) => s.trim() || defaults[i]),
+    rounds,
+  )
+  deck = Object.fromEntries(Object.entries(trivia).map(([cost, rows]) => [cost, shuffle(rows)]))
+  chime(392, 523, 659)
+  render()
+}
+function badges(player) {
+  const ids = [...new Set(player.claims)]
+  return ids
+    .map((id) => {
+      const total = player.claims.filter((x) => x === id).length
+      return `<span class="claim" title="${id} × ${total}" aria-label="${id} × ${total}">${planet(worlds.find((w) => w.id === id).art)}${total > 1 ? '×' + total : ''}</span>`
+    })
+    .join('')
+}
+function scoreboard(final = false) {
+  return `<div class="scores" style="--teams:${count}">${game.teams
+    .map(
+      (p, i) => `<div class="player t${i} ${!final && i === game.current ? 'active' : ''}">
+ ${mascot(i)}<strong>${escapeText(p.name)}</strong><b>${icon('star')}${p.stars}</b>${final ? `<div class="collection">${badges(p)}</div>` : ''}</div>`,
+    )
+    .join('')}</div>`
+}
+function visitors(id) {
+  const icons = game.teams.map((p, i) =>
+    p.claims.includes(id) ? `<span class="t${i}" title="${escapeText(p.name)}">${mascot(i)}</span>` : '',
+  )
+  return `<div class="visitors">${icons.join('')}</div>`
+}
+function board() {
+  const canChoose = game.phase === 'choose'
+  const six = game.remaining === 6
+  const hint = !canChoose
+    ? 'Roll the die to set your budget.'
+    : six
+      ? 'Try Santa’s secret planet or split your six points.'
+      : 'Choose a planet. Spend its cost to try for that many stars.'
+  return `<div class="board"><div class="turn"><strong class="t${game.current}">${escapeText(team().name)}</strong><span>Round ${game.round} of ${rounds}</span></div>
+ ${scoreboard()}
+ <div class="map">
+ <svg class="orbit" viewBox="0 0 900 360" preserveAspectRatio="none" aria-hidden="true"><path d="M138 90C260 50 385 138 455 90S740 5 775 90S894 322 760 278S530 196 450 274S81 328 134 274S-30 124 138 90Z"/></svg>
+ ${worlds
+   .map(
+     (
+       { id, cost, art },
+       i,
+     ) => `<button class="destination ${cost === 6 ? 'secret' : ''}" data-action="visit" data-value="${i}" ${!canChoose || cost > game.remaining ? 'disabled' : ''} aria-label="${id}, costs ${cost} for ${costLabel(cost)}">
+ <div class="sphere">${planet(art)}${visitors(id)}<span class="price">${icon('star')} ${cost}</span></div><span>${id}</span></button>`,
+   )
+   .join('')}
+ </div>
+ <div class="dock">
+ <div class="budget">${die(game.roll || 5)}<div><h2>${canChoose ? 'Rolled ' + game.roll + ' · ' + game.remaining + ' point' + (game.remaining === 1 ? '' : 's') + ' left' : 'Ready to roll?'}</h2><p>${hint}</p></div></div>
+ ${canChoose ? button('skip', 'End turn', 'secondary') : button('roll', 'Roll die', 'primary')}</div></div>`
+}
+function promptView() {
+  const w = game.target
+  return `<section class="quiz"><div class="turn"><strong class="t${game.current}">${escapeText(team().name)}</strong> <span>${escapeText(w.id)} · ${costLabel(w.cost)}</span></div>
+ <div class="panel question"><div class="clock"><div role="timer"><span id="seconds">20</span>s</div><div class="track"><div id="bar"></div></div>${button('pause', 'Pause', 'secondary')}</div>
+ <h2>${escapeText(question[0])}</h2><div class="answers">${shuffle([1, 2, 3])
+   .map((opt, i) =>
+     button('answer', `<span>${['A', 'B', 'C'][i]}</span>${escapeText(question[opt])}`, 'choice', opt),
+   )
+   .join('')}</div></div></section>`
+}
+const lastTurn = () => game.current === count - 1 && game.round === rounds
+function result() {
+  const w = game.target
+  const next = game.remaining ? 'Choose again' : lastTurn() ? 'See the stars' : 'Next team'
+  return `<section class="feedback panel">
+ ${planet(w.art)}
+ <h2>${correct ? 'Planet claimed!' : reason === 'timeout' ? 'Time’s up!' : 'Good try!'}</h2>
+ <p>${correct ? `${escapeText(team().name)} earned ${costLabel(w.cost)} on ${w.id}.` : 'The answer was <strong>' + escapeText(question[1]) + '.</strong>'}</p>
+ <div class="summary">${icon('star')} ${team().stars} total · ${game.remaining ? game.remaining + ' point' + (game.remaining === 1 ? '' : 's') + ' left' : 'Turn complete'}</div>
+ ${button('continue', next, 'primary')}</section>`
+}
+function finish() {
+  const total = game.teams.reduce((sum, t) => sum + t.stars, 0)
+  return `<section class="end"><h1>Mission complete!</h1><p>Together you collected <strong>${costLabel(total)}</strong></p>${scoreboard(true)}
+ <div class="actions">${button('again', icon('back') + ' Play again', 'primary') + button('setup', 'Change teams', 'secondary')}</div></section>`
+}
+function render() {
+  const phase = game.phase
+  document.body.dataset.phase = phase
+  app.innerHTML =
+    phase === 'end' ? finish() : phase === 'result' ? result() : phase === 'question' ? promptView() : board()
+  if (phase === 'question') startClock(duration)
+  if (phase === 'end' || (phase === 'result' && correct)) celebrate()
+  window.scrollTo(0, 0)
+  app.querySelector('button:not(:disabled)')?.focus({ preventScroll: true })
+}
+function startClock(ms) {
+  deadline = performance.now() + ms
+  function update() {
+    const remaining = Math.max(0, deadline - performance.now())
+    $('#seconds').textContent = Math.ceil(remaining / 1000)
+    $('#bar').style.width = (remaining / duration) * 100 + '%'
+    if (remaining === 0) answer(null)
+  }
+  tick = setInterval(update, 80)
+  update()
+}
+function answer(index) {
+  if (game.phase !== 'question' || modal.open) return
+  clearInterval(tick)
+  reason = index === null || performance.now() >= deadline ? 'timeout' : 'chosen'
+  correct = reason === 'chosen' && index === 1
+  play(game, 'answer', correct)
+  if (correct) chime(523, 659, 784, 1046)
+  else chime(440, 392)
+  render()
+}
+function roll() {
+  if (rolling || game.phase !== 'roll') return
+  rolling = true
+  const value = 1 + Math.floor(Math.random() * 6)
+  const rollButton = $('[data-action=roll]')
+  rollButton.disabled = true
+  rollButton.textContent = 'Rolling…'
+  $('.die').classList.add('tumble')
+  chime(293, 392, 523)
+  setTimeout(
+    () => {
+      rolling = false
+      play(game, 'roll', value)
+      render()
+      if (value === 6) chime(659, 784, 1046)
+    },
+    matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 530,
+  )
+}
+function celebrate() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const party = document.createElement('div')
+  party.className = 'party'
+  party.setAttribute('aria-hidden', 'true')
+  for (let i = 0; i < 52; i++) {
+    const part = document.createElement('i')
+    part.style.cssText = `left:${Math.random() * 100}%;animation-delay:${Math.random() * 0.6}s;background:${['#ffcd36', '#ff607f', '#6bf5df', '#fff'][i % 4]}`
+    party.append(part)
+  }
+  app.append(party)
+  setTimeout(() => party.remove(), 2400)
+}
+function show(kind) {
+  if (!modal.open && game?.phase === 'question') {
+    pausedTime = Math.max(0, deadline - performance.now())
+    clearInterval(tick)
+  }
+  const help = kind === 'help',
+    skip = kind === 'skip',
+    reset = kind === 'reset'
+  const title = help ? 'How to play' : skip ? 'End this turn?' : reset ? 'Leave this game?' : 'Game paused'
+  const body = help
+    ? `<ol>
+ <li>Split into teams. One host clicks for everyone.</li>
+ <li>Roll once per turn. Spend the roll on planet visits. A planet’s star value is also its cost.</li>
+ <li>Call out A, B or C. The host clicks the answer or presses its letter within 20 seconds. A correct answer earns the planet and its stars.</li>
+ <li>A miss uses the points. Spend any points left on another visit. You can revisit planets.</li>
+ <li>Roll a 6 to try Santa’s Secret Planet or split the points. After ${rounds} rounds, celebrate everyone’s stars together.</li>
+ </ol>`
+    : skip
+      ? 'You will give up your remaining points.'
+      : reset
+        ? 'This will clear the current scores.'
+        : 'The countdown has stopped.'
+  modal.innerHTML = `<h2 id="title">${title}</h2>${help ? body : '<p>' + body + '</p>'}<div class="actions">
+ ${button('resume', skip || reset ? 'Go back' : game ? 'Resume' : 'Got it', 'primary')}
+ ${skip ? button('finish', 'End turn', 'secondary') : reset ? button('setup', 'Leave game', 'secondary') : game ? button('reset', 'Leave game', 'secondary') : ''}</div>`
+  if (!modal.open) modal.showModal()
+  modal.querySelector('button').focus()
+}
+function resume() {
+  modal.close()
+  if (game?.phase === 'question') startClock(pausedTime)
+}
+modal.oncancel = (e) => {
+  e.preventDefault()
+  resume()
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && game?.phase === 'question' && !modal.open) show('pause')
+})
+document.addEventListener('fullscreenchange', controls)
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-action]')
+  if (!b || b.disabled || rolling) return
+  // Ignore the second click if a new screen appeared under the pointer.
+  if (e.detail > 1 && ['answer', 'continue', 'visit', 'finish', 'roll'].includes(b.dataset.action)) return
+  const a = b.dataset.action,
+    v = Number(b.dataset.value)
+  switch (a) {
+    case 'Teams':
+    case 'Rounds':
+      if (a === 'Teams') count = v
+      else rounds = v
+      setup()
+      $(`[data-action="${a}"][data-value="${v}"]`).focus()
+      break
+    case 'sound':
+      sound = !sound
+      controls()
+      chime(659)
+      break
+    case 'full':
+      ;(document.fullscreenElement
+        ? document.exitFullscreen()
+        : document.documentElement.requestFullscreen()
+      ).catch(() => {})
+      break
+    case 'reset':
+    case 'help':
+    case 'pause':
+    case 'skip':
+      show(a)
+      break
+    case 'resume':
+      resume()
+      break
+    case 'setup':
+      modal.close()
+      setup()
+      break
+    case 'again':
+      begin()
+      break
+    case 'roll':
+      roll()
+      break
+    case 'visit':
+      if (play(game, 'visit', worlds[v])) {
+        question = deck[game.target.cost].pop()
+        chime(523)
+        render()
+      }
+      break
+    case 'answer':
+      answer(v)
+      break
+    case 'continue':
+    case 'finish':
+      modal.close()
+      if (play(game, a)) render()
+      break
+  }
+})
+document.addEventListener('keydown', (e) => {
+  if (e.repeat || modal.open || rolling || !game || e.altKey || e.ctrlKey || e.metaKey) return
+  if (e.key === 'Escape' && game.phase === 'question') show('pause')
+  if (game.phase === 'question' && /^[abcABC123]$/.test(e.key)) {
+    const i = 'abc'.indexOf(e.key.toLowerCase())
+    document.querySelectorAll('.choice')[i >= 0 ? i : Number(e.key) - 1].click()
+  }
+})
+$('#sky').innerHTML = backdrop()
+controls()
+setup()
+
+</script>
+</body>
+</html>
