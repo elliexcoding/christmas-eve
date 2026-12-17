@@ -46,6 +46,15 @@ Enable reduced motion and check that the scene stays still after a resize.
 ## Play Santa’s Planet Grab
 
 Select the planet in the wreath or the ribbon below it. You can also press Tab and then Enter.
+Choose one difficulty for all teams before starting the game.
+
+- **Beginner** is the default for children.
+- **Medium** is for secondary school students.
+- **Hard** is for adults and university graduates.
+
+Higher star values give harder questions within each level. All questions have a 20-second timer.
+**Play again** keeps the level. Select **Change settings** to change it.
+
 Select **Main menu** in the top left to return to the room.
 During a game, select **Return to menu** to confirm or **Go back** to resume play.
 The [standalone game](public/planet-grab.html) runs offline. Its **Game setup** button returns to team selection.
