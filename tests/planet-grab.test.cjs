@@ -7,8 +7,8 @@ const { runInThisContext } = require('node:vm')
 // Run the same plain script used by the offline HTML game.
 const html = readFileSync(join(__dirname, '../public/planet-grab.html'), 'utf8')
 const source = html.match(/<script id="game-rules">([\s\S]*?)<\/script>/)[1]
-const { createGame, play, trivia } = runInThisContext(
-  `(() => { ${source}\n return { createGame, play, trivia } })()`,
+const { createGame, play, trivia, createDeck } = runInThisContext(
+  `(() => { ${source}\n return { createGame, play, trivia, createDeck } })()`,
   { filename: 'planet-grab.html' },
 )
 
@@ -139,16 +139,38 @@ test('a complete game can also end with every team passing', () => {
   assert.ok(game.teams.every((team) => team.stars === 0 && team.claims.length === 0))
 })
 
-test('all decks cover the maximum possible visits with unique questions and choices', () => {
-  const seen = new Set()
-  for (const cost of [1, 2, 3, 6]) {
-    assert.ok(trivia[cost].length >= 12 * Math.floor(6 / cost))
-    for (const [prompt, ...options] of trivia[cost]) {
-      assert.ok(prompt.trim() && !seen.has(prompt))
-      seen.add(prompt)
-      assert.equal(options.length, 3)
-      assert.equal(new Set(options).size, 3)
-      assert.ok(options.every((option) => option.trim()))
+test('setup offers three distinct levels with no repeated prompts', () => {
+  assert.deepEqual(Object.keys(trivia), ['Beginner', 'Medium', 'Hard'])
+  const prompts = new Set()
+  for (const levels of Object.values(trivia)) {
+    for (const [prompt, ...options] of Object.values(levels).flat()) {
+      const key = prompt.trim().toLowerCase()
+      assert.ok(key && !prompts.has(key), prompt)
+      prompts.add(key)
+      assert.equal(options.length, 3, prompt)
+      assert.equal(new Set(options).size, 3, prompt)
+      assert.ok(options.every((option) => option.trim()), prompt)
     }
   }
+  for (const invalid of ['', 'Easy', undefined, 'constructor']) {
+    assert.throws(() => createDeck(invalid), RangeError)
+  }
 })
+
+for (const difficulty of ['Beginner', 'Medium', 'Hard']) {
+  test(`${difficulty} only draws from its own questions and replenishes them on replay`, () => {
+    const deck = createDeck(difficulty)
+    assert.deepEqual(Object.keys(deck), ['1', '2', '3', '6'])
+    for (const cost of [1, 2, 3, 6]) {
+      const pool = trivia[difficulty][cost]
+      // Four teams can each roll a six in all three rounds.
+      const attempts = 4 * 3 * Math.floor(6 / cost)
+      assert.ok(deck[cost].length >= attempts)
+      assert.deepEqual(new Set(deck[cost]), new Set(pool))
+      const drawn = new Set()
+      for (let i = 0; i < attempts; i++) drawn.add(deck[cost].pop())
+      assert.equal(drawn.size, attempts)
+      assert.deepEqual(new Set(createDeck(difficulty)[cost]), new Set([...drawn, ...deck[cost]]))
+    }
+  })
+}

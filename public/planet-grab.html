@@ -246,8 +246,21 @@ dialog,
 .settings {
   justify-content: space-between;
   gap: 12px;
+  margin-bottom: 2.6%;
+}
+.difficulty {
   border-bottom: 2px dashed #d4d5ec;
-  padding-bottom: 5%;
+  padding-bottom: 3.4%;
+}
+.difficulty .switch {
+  flex: 1;
+}
+.difficulty .switch button {
+  width: auto;
+  flex: 1;
+  height: 2.1em;
+  font-size: 0.91em;
+  padding-inline: 0.3em;
 }
 .setting {
   gap: 0.6em;
@@ -273,7 +286,7 @@ dialog,
   box-shadow: 0 3px 0 #472694;
 }
 .label {
-  margin: 4.4% 0 2.7%;
+  margin: 3.2% 0 2.2%;
   font-weight: 900;
 }
 .label span {
@@ -783,6 +796,9 @@ dialog p {
     font-size: clamp(15px, 4vw, 21px);
     padding: 50px 0 34px;
   }
+  .difficulty .switch {
+    width: 100%;
+  }
   .settings {
     gap: 7px;
   }
@@ -799,8 +815,8 @@ dialog p {
     height: 2em;
     border-radius: 9px;
   }
-  .names {
-    grid-template-columns: 1fr;
+  .team input {
+    font-size: 16px;
   }
   .panel,
   dialog {
@@ -820,9 +836,6 @@ dialog p {
   .team {
     padding: 0.27em 0.6em;
     border-radius: 14px;
-  }
-  .team input {
-    font-size: 17px;
   }
   .player {
     font-size: 15px;
@@ -936,18 +949,35 @@ dialog p {
     height: auto;
   }
   .team {
-    padding: 0.18em 0.55em;
+    padding: 0.25em 0.38em;
+    gap: 0.28em;
   }
   .setup .mascot {
-    width: 1.86em;
-    height: 1.86em;
+    width: 1.55em;
+    height: 1.55em;
   }
   .visitors .mascot {
     width: 1.12em;
     height: 1.12em;
   }
 }
-@media (min-width: 701px) and (max-height: 720px) {
+@media (max-width: 359px) {
+  .setup {
+    width: 94vw;
+  }
+  .names {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .setup .logo {
+    width: 86%;
+    margin: 0 auto 3%;
+  }
+  #setup {
+    padding: 4% 4% 7%;
+  }
+}
+@media (min-width: 701px) and (max-height: 780px) {
   main {
     padding-top: 16px;
     padding-bottom: 16px;
@@ -956,14 +986,14 @@ dialog p {
     font-size: 18px;
   }
   .setup .logo {
-    width: 102%;
-    margin: 0 -1% 1.8%;
+    width: 96%;
+    margin: 0 auto 1.8%;
   }
   #setup {
     padding: 4% 5% 5.5%;
   }
   .instructions {
-    margin-top: 4.4%;
+    margin-top: 3.4%;
   }
   .board {
     margin-top: 0;
@@ -1060,167 +1090,828 @@ function play(game, action, value) {
   return true
 }
 
+const shuffle = (items) => {
+  const list = [...items]
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[list[i], list[j]] = [list[j], list[i]]
+  }
+  return list
+}
+
+function createDeck(difficulty) {
+  if (!Object.hasOwn(trivia, difficulty)) throw new RangeError('Choose a difficulty level.')
+  return Object.fromEntries(Object.entries(trivia[difficulty]).map(([cost, rows]) => [cost, shuffle(rows)]))
+}
+
+// Each difficulty has separate questions for each planet cost. The correct option comes first.
 const trivia = {
-  1: [
-    ['Which animals pull Santa’s sleigh?', 'Reindeer', 'Penguins', 'Polar bears'],
-    ['What do you usually hang by the fireplace for Santa?', 'A stocking', 'A swimsuit', 'A sun hat'],
-    ['Which month has Christmas Day?', 'December', 'July', 'February'],
-    ['Where does Santa live in Christmas stories?', 'The North Pole', 'The Moon', 'The jungle'],
-    ['Which vegetable often makes a snowman’s nose?', 'Carrot', 'Pea', 'Cabbage'],
-    ['What colour is Rudolph’s glowing nose?', 'Red', 'Blue', 'Green'],
-    ['What can you pull at Christmas to get a paper hat?', 'A cracker', 'A sleigh', 'A candle'],
-    ['What do elves make in Santa’s workshop?', 'Toys', 'Rainbows', 'Thunder'],
-    ['What is a candy cane shaped like?', 'A hook', 'A ball', 'A cube'],
-    ['Which tree has needles instead of flat leaves?', 'Fir', 'Apple', 'Oak'],
-    ['What do you tie into a bow on a present?', 'Ribbon', 'Snow', 'Pebbles'],
-    ['What do we call the day before Christmas Day?', 'Christmas Eve', 'Boxing Day', 'New Year’s Eve'],
-    ['What jingles on Santa’s sleigh?', 'Bells', 'Pillows', 'Boots'],
-    ['Which bird is famous for its red breast?', 'Robin', 'Crow', 'Swan'],
-    ['What happens to a snowball in a warm room?', 'It melts', 'It bounces', 'It grows'],
-    ['Which of these is a Christmas song?', 'Silent Night', 'Old MacDonald', 'Three Blind Mice'],
-    ['Which animal has a very long neck?', 'Giraffe', 'Pig', 'Hedgehog'],
-    ['Which animal carries its home on its back?', 'Snail', 'Cat', 'Cow'],
-    ['What do honeybees make from nectar?', 'Honey', 'Cheese', 'Milk'],
-    ['What is a baby dog called?', 'Puppy', 'Kitten', 'Calf'],
-    ['Which animal has black and white stripes?', 'Zebra', 'Lion', 'Camel'],
-    ['Which bird can swim but cannot fly?', 'Penguin', 'Eagle', 'Sparrow'],
-    ['What can a caterpillar turn into?', 'Butterfly', 'Spider', 'Snail'],
-    ['Which of these animals has a trunk?', 'Elephant', 'Mouse', 'Otter'],
-    ['Which animal says ‘moo’?', 'Cow', 'Goat', 'Horse'],
-    ['Which animal builds a dam with branches?', 'Beaver', 'Rabbit', 'Parrot'],
-    ['Which animal has a pouch for its joey?', 'Kangaroo', 'Tiger', 'Fox'],
-    ['How many legs does a spider have?', '8', '6', '4'],
-    ['Which of these is a fish?', 'Shark', 'Dolphin', 'Whale'],
-    ['Where do polar bears live in the wild?', 'The Arctic', 'The Sahara', 'The rainforest'],
-    ['What do we call a baby duck?', 'Duckling', 'Gosling', 'Lamb'],
-    ['What planet do we live on?', 'Earth', 'Saturn', 'Venus'],
-    ['What lights up our daytime sky?', 'The Sun', 'A torch', 'A comet'],
-    ['What do astronauts wear on a spacewalk?', 'A spacesuit', 'Pyjamas', 'A tracksuit'],
-    ['Which vehicle can blast off into space?', 'A rocket', 'A bicycle', 'A canoe'],
-    ['Which planet is called the Red Planet?', 'Mars', 'Earth', 'Neptune'],
-    ['What is Earth’s natural satellite?', 'The Moon', 'The Sun', 'Mars'],
-    ['What helps you see distant stars up close?', 'A telescope', 'A microscope', 'A mirror'],
-    ['What shape does a full Moon look like?', 'A circle', 'A square', 'A triangle'],
-    ['What is 3 plus 4?', '7', '6', '8'],
-    ['How many wheels do two bicycles have in total?', '4', '3', '6'],
-    ['You have 5 biscuits and eat 2. How many remain?', '3', '2', '7'],
-    ['How many sides does a triangle have?', '3', '4', '5'],
-    ['How many socks make five pairs?', '10', '8', '12'],
-    ['Which number comes just after 19?', '20', '18', '21'],
-    ['What is double 5?', '10', '15', '25'],
-    ['How many eggs are in a dozen?', '12', '10', '6'],
-    ['Which of these numbers is smallest?', '2', '9', '5'],
-    ['Two elves get 3 hats each. How many hats is that?', '6', '5', '8'],
-    ['Which shape has four equal sides and four right angles?', 'Square', 'Circle', 'Triangle'],
-    ['How many minutes are in an hour?', '60', '30', '100'],
-    ['What is half of 8?', '4', '2', '6'],
-    ['Count in twos. What comes after 8?', '10', '9', '12'],
-    ['What fits into a door lock?', 'A key', 'A sock', 'A spoon'],
-    ['Which of these fruits has a yellow peel?', 'Banana', 'Blueberry', 'Strawberry'],
-    ['What colour do you get by mixing blue and yellow paint?', 'Green', 'Purple', 'Orange'],
-    ['Which day comes after Friday?', 'Saturday', 'Thursday', 'Sunday'],
-    ['How many days are in a week?', '7', '5', '10'],
-    ['Which of these tells you the time?', 'A clock', 'A ruler', 'A compass'],
-    ['What does water become when it freezes?', 'Ice', 'Steam', 'Sand'],
-    ['Which instrument has black and white keys?', 'Piano', 'Trumpet', 'Drum'],
-    ['What do you wear on your hands to keep them warm?', 'Gloves', 'Shoes', 'Earmuffs'],
-    ['Which meal usually starts the day?', 'Breakfast', 'Lunch', 'Supper'],
-    ['Which of these has a front and back cover?', 'A book', 'A spoon', 'A balloon'],
-    ['Which sport uses a bat, a ball and wickets?', 'Cricket', 'Swimming', 'Cycling'],
-    ['How many colours are usually named in a rainbow?', '7', '3', '12'],
-    ['Which direction is opposite to north?', 'South', 'East', 'West'],
-    ['Which of these grows underground?', 'A potato', 'A plum', 'A grape'],
-    ['What is the opposite of ‘empty’?', 'Full', 'Tall', 'Wide'],
-    ['What do you use to sweep the floor?', 'A broom', 'A kettle', 'A comb'],
-    ['Which month starts the year?', 'January', 'March', 'November'],
-    ['Which word rhymes with ‘snow’?', 'Glow', 'New', 'Shoe'],
-    ['What do you open to keep the rain off your head?', 'An umbrella', 'A purse', 'A drawer'],
-    ['Which of these animals can fly?', 'Bat', 'Badger', 'Bear'],
-  ],
-  2: [
-    ['How many points does a typical snowflake have?', '6', '5', '8'],
-    ['Which date is Boxing Day in the UK?', '26 December', '24 December', '31 December'],
-    ['In ‘Jingle Bells’, how many horses pull the sleigh?', '1', '2', '4'],
-    ['Which bird sits in a pear tree in a Christmas song?', 'Partridge', 'Peacock', 'Parrot'],
-    ['Which Christmas plant has prickly leaves and red berries?', 'Holly', 'Mistletoe', 'Ivy'],
-    ['Which word means a traditional Christmas song?', 'Carol', 'Novel', 'Sonnet'],
-    ['What do people traditionally do under mistletoe?', 'Kiss', 'Clap', 'Whistle'],
-    ['Which ballet features the Sugar Plum Fairy?', 'The Nutcracker', 'Swan Lake', 'Sleeping Beauty'],
-    ['Which is the largest planet in our Solar System?', 'Jupiter', 'Earth', 'Mars'],
-    ['Which of these planets is closest to the Sun?', 'Mercury', 'Venus', 'Earth'],
-    ['How many planets orbit the Sun in our Solar System?', '8', '9', '12'],
-    ['What is the name of our galaxy?', 'The Milky Way', 'Andromeda', 'The Whirlpool'],
-    ['How long does Earth take to travel around the Sun?', 'One year', 'One day', 'One month'],
-    ['Which gas do we need from the air to breathe?', 'Oxygen', 'Helium', 'Hydrogen'],
-    ['What makes ocean water taste salty?', 'Dissolved salts', 'Seaweed', 'Sand'],
-    ['Which mammal lays eggs?', 'Platypus', 'Dolphin', 'Koala'],
-    ['What do we call a group of lions?', 'A pride', 'A shoal', 'A flock'],
-    ['How many arms does an octopus have?', '8', '6', '10'],
-    ['Which animal is the fastest runner on land?', 'Cheetah', 'Lion', 'Horse'],
-    ['What is a young frog called before it grows legs?', 'Tadpole', 'Duckling', 'Gosling'],
-    ['Which bird is the tallest in the world?', 'Ostrich', 'Emu', 'Flamingo'],
-    ['Where is the Eiffel Tower?', 'Paris', 'Rome', 'Madrid'],
-    ['Which is Earth’s largest ocean?', 'Pacific', 'Atlantic', 'Indian'],
-    ['Which continent contains Brazil?', 'South America', 'Africa', 'Europe'],
-    ['Which is the largest of these units of length?', 'Kilometre', 'Metre', 'Centimetre'],
-    ['How many letters are in the English alphabet?', '26', '24', '28'],
-    ['How many days does February have in a leap year?', '29', '28', '30'],
-    ['How many strings does a standard violin have?', '4', '6', '8'],
-    ['Which sport uses a shuttlecock?', 'Badminton', 'Tennis', 'Squash'],
-    ['Which number is odd?', '17', '12', '24'],
-    ['What is a quarter of 20?', '5', '4', '10'],
-    ['Santa has 4 sacks with 6 gifts each. How many gifts?', '24', '20', '28'],
-    ['How many minutes are in an hour and a half?', '90', '75', '120'],
-    ['A sleigh leaves at 3 pm. What time is it 45 minutes later?', '3.45 pm', '4.15 pm', '3.30 pm'],
-    ['Which shape has six sides?', 'Hexagon', 'Pentagon', 'Octagon'],
-    ['How many baubles remain if 9 of 21 break?', '12', '11', '13'],
-    ['What is 7 times 8?', '56', '48', '64'],
-    ['Which number is missing from 3, 6, 9, __, 15?', '12', '11', '13'],
-  ],
-  3: [
-    ['Two dozen parcels hold 3 gifts each. How many gifts?', '72', '36', '48'],
-    ['Who wrote ‘A Christmas Carol’?', 'Charles Dickens', 'Jane Austen', 'Roald Dahl'],
-    ['In ‘The Twelve Days of Christmas’, how many geese lay eggs?', '6', '5', '7'],
-    ['Which ballet composer wrote ‘The Nutcracker’?', 'Tchaikovsky', 'Mozart', 'Beethoven'],
-    ['If 25 December is day 1, what date is day 12?', '5 January', '6 January', '4 January'],
-    ['Which planet comes between Earth and Jupiter?', 'Mars', 'Saturn', 'Venus'],
-    ['Which planet has the shortest year?', 'Mercury', 'Earth', 'Jupiter'],
-    ['Which planet is famous for its Great Red Spot?', 'Jupiter', 'Mars', 'Neptune'],
-    ['What force keeps the Moon in orbit around Earth?', 'Gravity', 'Friction', 'Magnetism'],
-    ['What do we call a rock from space that lands on Earth?', 'Meteorite', 'Comet', 'Star'],
-    ['Which is the largest animal alive today?', 'Blue whale', 'African elephant', 'Whale shark'],
-    ['What is a baby goat called?', 'Kid', 'Calf', 'Cub'],
-    ['Which of these is a marsupial?', 'Wombat', 'Badger', 'Porcupine'],
-    ['Which part of a plant absorbs most of its water?', 'Roots', 'Flowers', 'Leaves'],
-    ['Which is the longest side of a right-angled triangle?', 'Hypotenuse', 'Radius', 'Diameter'],
-    ['Which is the capital of Australia?', 'Canberra', 'Sydney', 'Melbourne'],
-    ['What is the currency of Japan?', 'Yen', 'Won', 'Rupee'],
-    ['Which language do most people in Brazil speak?', 'Portuguese', 'Spanish', 'French'],
-    ['How many faces does a cube have?', '6', '8', '12'],
-    ['What is three quarters of 28?', '21', '14', '24'],
-    ['How many seconds are in 4 minutes?', '240', '160', '200'],
-    ['You share 45 stars equally among 5 elves. How many each?', '9', '8', '7'],
-    ['How many centimetres make two and a half metres?', '250', '205', '25'],
-    ['What is the next square number after 25?', '36', '30', '49'],
-    ['Which of these numbers is prime?', '23', '21', '27'],
-    ['Santa saves £3 on a £12 hat. What fraction does he save?', 'A quarter', 'A third', 'A half'],
-  ],
-  6: [
-    ['Santa passes the elf in second place. Where is Santa now?', 'Second', 'First', 'Third'],
-    ['How many months have at least 28 days?', 'All 12', 'Only 1', 'Only 11'],
-    ['Which weighs more, 1 kg of tinsel or 1 kg of coal?', 'Equal weight', 'The tinsel', 'The coal'],
-    ['How many cuts make 6 slices from one log without stacking?', '5', '6', '7'],
-    ['What is the smallest positive multiple of 2, 3 and 5?', '30', '15', '60'],
-    ['Write every number from 1 to 19. How many 1s appear?', '12', '10', '11'],
-    ['Santa folds a sheet in half three times. How many layers?', '8', '6', '9'],
-    ['4 elves share one high-five per pair. How many high-fives?', '6', '8', '12'],
-    ['At 90 km/h, how far does a sleigh fly in 20 minutes?', '30 km', '45 km', '20 km'],
-    ['Two reindeer and three elves dance. How many legs in total?', '14', '12', '16'],
-    ['How many edges meet at one corner of a cube?', '3', '4', '6'],
-    ['Double a rocket’s speed of 5 km/h twice. What speed now?', '20 km/h', '15 km/h', '25 km/h'],
-    ['If tomorrow is Friday, what day was it two days ago?', 'Tuesday', 'Wednesday', 'Monday'],
-    ['Santa has 10 hats. All but 3 blow away. How many are left?', '3', '7', '10'],
-  ],
+  Beginner: {
+    1: [
+      ['Which animals pull Santa’s sleigh?', 'Reindeer', 'Penguins', 'Polar bears'],
+      ['What do you usually hang by the fireplace for Santa?', 'A stocking', 'A swimsuit', 'A sun hat'],
+      ['Which month has Christmas Day?', 'December', 'July', 'February'],
+      ['Where does Santa live in Christmas stories?', 'The North Pole', 'The Moon', 'The jungle'],
+      ['Which vegetable often makes a snowman’s nose?', 'Carrot', 'Pea', 'Cabbage'],
+      ['What colour is Rudolph’s glowing nose?', 'Red', 'Blue', 'Green'],
+      ['What can you pull at Christmas to get a paper hat?', 'A cracker', 'A sleigh', 'A candle'],
+      ['What do elves make in Santa’s workshop?', 'Toys', 'Rainbows', 'Thunder'],
+      ['What is a candy cane shaped like?', 'A hook', 'A ball', 'A cube'],
+      ['Which tree has needles instead of flat leaves?', 'Fir', 'Apple', 'Oak'],
+      ['What do you tie into a bow on a present?', 'Ribbon', 'Snow', 'Pebbles'],
+      ['What do we call the day before Christmas Day?', 'Christmas Eve', 'Boxing Day', 'New Year’s Eve'],
+      ['What jingles on Santa’s sleigh?', 'Bells', 'Pillows', 'Boots'],
+      ['Which bird is famous for its red breast?', 'Robin', 'Crow', 'Swan'],
+      ['What happens to a snowball in a warm room?', 'It melts', 'It bounces', 'It grows'],
+      ['Which of these is a Christmas song?', 'Silent Night', 'Old MacDonald', 'Three Blind Mice'],
+      ['Which animal has a very long neck?', 'Giraffe', 'Pig', 'Hedgehog'],
+      ['Which animal carries its home on its back?', 'Snail', 'Cat', 'Cow'],
+      ['What do honeybees make from nectar?', 'Honey', 'Cheese', 'Milk'],
+      ['What is a baby dog called?', 'Puppy', 'Kitten', 'Calf'],
+      ['Which animal has black and white stripes?', 'Zebra', 'Lion', 'Camel'],
+      ['Which bird can swim but cannot fly?', 'Penguin', 'Eagle', 'Sparrow'],
+      ['What can a caterpillar turn into?', 'Butterfly', 'Spider', 'Snail'],
+      ['Which of these animals has a trunk?', 'Elephant', 'Mouse', 'Otter'],
+      ['Which animal says ‘moo’?', 'Cow', 'Goat', 'Horse'],
+      ['Which animal builds a dam with branches?', 'Beaver', 'Rabbit', 'Parrot'],
+      ['Which animal has a pouch for its joey?', 'Kangaroo', 'Tiger', 'Fox'],
+      ['How many legs does a spider have?', '8', '6', '4'],
+      ['Which of these is a fish?', 'Shark', 'Dolphin', 'Whale'],
+      ['Where do polar bears live in the wild?', 'The Arctic', 'The Sahara', 'The rainforest'],
+      ['What do we call a baby duck?', 'Duckling', 'Gosling', 'Lamb'],
+      ['What planet do we live on?', 'Earth', 'Saturn', 'Venus'],
+      ['What lights up our daytime sky?', 'The Sun', 'A torch', 'A comet'],
+      ['What do astronauts wear on a spacewalk?', 'A spacesuit', 'Pyjamas', 'A tracksuit'],
+      ['Which vehicle can blast off into space?', 'A rocket', 'A bicycle', 'A canoe'],
+      ['Which planet is called the Red Planet?', 'Mars', 'Earth', 'Neptune'],
+      ['What is Earth’s natural satellite?', 'The Moon', 'The Sun', 'Mars'],
+      ['What helps you see distant stars up close?', 'A telescope', 'A microscope', 'A mirror'],
+      ['What shape does a full Moon look like?', 'A circle', 'A square', 'A triangle'],
+      ['What is 3 plus 4?', '7', '6', '8'],
+      ['How many wheels do two bicycles have in total?', '4', '3', '6'],
+      ['You have 5 biscuits and eat 2. How many remain?', '3', '2', '7'],
+      ['How many sides does a triangle have?', '3', '4', '5'],
+      ['How many socks make five pairs?', '10', '8', '12'],
+      ['Which number comes just after 19?', '20', '18', '21'],
+      ['What is double 5?', '10', '15', '25'],
+      ['How many eggs are in a dozen?', '12', '10', '6'],
+      ['Which of these numbers is smallest?', '2', '9', '5'],
+      ['Two elves get 3 hats each. How many hats is that?', '6', '5', '8'],
+      ['Which shape has four equal sides and four right angles?', 'Square', 'Circle', 'Triangle'],
+      ['How many minutes are in an hour?', '60', '30', '100'],
+      ['What is half of 8?', '4', '2', '6'],
+      ['Count in twos. What comes after 8?', '10', '9', '12'],
+      ['What fits into a door lock?', 'A key', 'A sock', 'A spoon'],
+      ['Which of these fruits has a yellow peel?', 'Banana', 'Blueberry', 'Strawberry'],
+      ['What colour do you get by mixing blue and yellow paint?', 'Green', 'Purple', 'Orange'],
+      ['Which day comes after Friday?', 'Saturday', 'Thursday', 'Sunday'],
+      ['How many days are in a week?', '7', '5', '10'],
+      ['Which of these tells you the time?', 'A clock', 'A ruler', 'A compass'],
+      ['What does water become when it freezes?', 'Ice', 'Steam', 'Sand'],
+      ['Which instrument has black and white keys?', 'Piano', 'Trumpet', 'Drum'],
+      ['What do you wear on your hands to keep them warm?', 'Gloves', 'Shoes', 'Earmuffs'],
+      ['Which meal usually starts the day?', 'Breakfast', 'Lunch', 'Supper'],
+      ['Which of these has a front and back cover?', 'A book', 'A spoon', 'A balloon'],
+      ['Which sport uses a bat, a ball and wickets?', 'Cricket', 'Swimming', 'Cycling'],
+      ['How many colours are usually named in a rainbow?', '7', '3', '12'],
+      ['Which direction is opposite to north?', 'South', 'East', 'West'],
+      ['Which of these grows underground?', 'A potato', 'A plum', 'A grape'],
+      ['What is the opposite of ‘empty’?', 'Full', 'Tall', 'Wide'],
+      ['What do you use to sweep the floor?', 'A broom', 'A kettle', 'A comb'],
+      ['Which month starts the year?', 'January', 'March', 'November'],
+      ['Which word rhymes with ‘snow’?', 'Glow', 'New', 'Shoe'],
+      ['What do you open to keep the rain off your head?', 'An umbrella', 'A purse', 'A drawer'],
+      ['Which of these animals can fly?', 'Bat', 'Badger', 'Bear'],
+    ],
+    2: [
+      ['How many points does a typical snowflake have?', '6', '5', '8'],
+      ['Which date is Boxing Day in the UK?', '26 December', '24 December', '31 December'],
+      ['In ‘Jingle Bells’, how many horses pull the sleigh?', '1', '2', '4'],
+      ['Which bird sits in a pear tree in a Christmas song?', 'Partridge', 'Peacock', 'Parrot'],
+      ['Which Christmas plant has prickly leaves and red berries?', 'Holly', 'Mistletoe', 'Ivy'],
+      ['Which word means a traditional Christmas song?', 'Carol', 'Novel', 'Sonnet'],
+      ['What do people traditionally do under mistletoe?', 'Kiss', 'Clap', 'Whistle'],
+      ['What does a nutcracker help you open?', 'A walnut', 'A letter', 'A window'],
+      ['Which is the largest planet in our Solar System?', 'Jupiter', 'Earth', 'Mars'],
+      ['Which of these planets is closest to the Sun?', 'Mercury', 'Venus', 'Earth'],
+      ['How many planets orbit the Sun in our Solar System?', '8', '9', '12'],
+      ['What is the name of our galaxy?', 'The Milky Way', 'Andromeda', 'The Whirlpool'],
+      ['How long does Earth take to travel around the Sun?', 'One year', 'One day', 'One month'],
+      ['Which gas do we need from the air to breathe?', 'Oxygen', 'Helium', 'Hydrogen'],
+      ['What makes ocean water taste salty?', 'Dissolved salts', 'Seaweed', 'Sand'],
+      ['Which animal feeds its young with milk?', 'A whale', 'A shark', 'A trout'],
+      ['What do we call a group of lions?', 'A pride', 'A shoal', 'A flock'],
+      ['How many arms does an octopus have?', '8', '6', '10'],
+      ['Which animal is the fastest runner on land?', 'Cheetah', 'Lion', 'Horse'],
+      ['What is a young frog called before it grows legs?', 'Tadpole', 'Duckling', 'Gosling'],
+      ['Which bird is the tallest in the world?', 'Ostrich', 'Emu', 'Flamingo'],
+      ['Where is the Eiffel Tower?', 'Paris', 'Rome', 'Madrid'],
+      ['Which is Earth’s largest ocean?', 'Pacific', 'Atlantic', 'Indian'],
+      ['Which country has a maple leaf on its flag?', 'Canada', 'Japan', 'France'],
+      ['Which is the largest of these units of length?', 'Kilometre', 'Metre', 'Centimetre'],
+      ['How many letters are in the English alphabet?', '26', '24', '28'],
+      ['How many days does February have in a leap year?', '29', '28', '30'],
+      ['Which of these instruments has strings?', 'Violin', 'Trumpet', 'Flute'],
+      ['Which sport uses a shuttlecock?', 'Badminton', 'Tennis', 'Squash'],
+      ['Which number is odd?', '17', '12', '24'],
+      ['What is a quarter of 20?', '5', '4', '10'],
+      ['Santa has 4 sacks with 6 gifts each. How many gifts?', '24', '20', '28'],
+      ['How many minutes are in an hour and a half?', '90', '75', '120'],
+      ['A sleigh leaves at 3 pm. What time is it 45 minutes later?', '3.45 pm', '4.15 pm', '3.30 pm'],
+      ['Which shape has six sides?', 'Hexagon', 'Pentagon', 'Octagon'],
+      ['How many baubles remain if 9 of 21 break?', '12', '11', '13'],
+      ['What is 7 times 8?', '56', '48', '64'],
+      ['Which number is missing from 3, 6, 9, __, 15?', '12', '11', '13'],
+    ],
+    3: [
+      ['Santa has 18 carrots for 3 reindeer. How many each?', '6', '5', '9'],
+      ['What do you call a shape with eight sides?', 'Octagon', 'Pentagon', 'Hexagon'],
+      ['Which planet lies between Mercury and Earth?', 'Venus', 'Mars', 'Saturn'],
+      ['How many pairs of boots do four reindeer need for all their feet?', '8', '4', '16'],
+      ['A clock shows half past six. Where is the long hand?', 'On the 6', 'On the 12', 'On the 3'],
+      ['Which planet has the most famous rings?', 'Saturn', 'Earth', 'Mars'],
+      ['Which of these is a star?', 'The Sun', 'The Moon', 'Venus'],
+      ['Which season comes after autumn?', 'Winter', 'Spring', 'Summer'],
+      ['What day comes two days after Christmas Eve?', 'Boxing Day', 'Christmas Day', 'New Year’s Day'],
+      ['An elf spends 35p from £1. How much is left?', '65p', '75p', '55p'],
+      ['If a penguin faces north and turns right, which way does it face?', 'East', 'West', 'South'],
+      ['What do we call the centre of a spinning wheel?', 'Hub', 'Rim', 'Tyre'],
+      ['Which country is shaped like a boot?', 'Italy', 'Spain', 'Japan'],
+      ['Which tiny bird can fly backwards?', 'Hummingbird', 'Robin', 'Sparrow'],
+      ['Which word is spelt the same backwards?', 'Level', 'Bells', 'Sleigh'],
+      ['How many hours are in two whole days?', '48', '36', '24'],
+      ['How many legs do two insects have altogether?', '12', '8', '16'],
+      ['What are tiny drops of water in the air near the ground called?', 'Mist', 'Smoke', 'Dust'],
+      ['Which of these can a magnet pick up?', 'An iron nail', 'A glass bead', 'A wooden spoon'],
+      ['Which is the smallest amount of time?', '90 seconds', '2 minutes', 'Half an hour'],
+      ['A scarf repeats red, blue, green. What colour is stripe 5?', 'Blue', 'Green', 'Red'],
+      ['Which of these is the plural of mouse?', 'Mice', 'Meese', 'Mouse'],
+      ['What do plants take in from sunlight?', 'Energy', 'Water', 'Soil'],
+      ['What is one third of 15 stars?', '5 stars', '3 stars', '6 stars'],
+    ],
+    6: [
+      ['Which word can follow snow and come before room?', 'Ball', 'Man', 'Flake'],
+      ['Four elves make two toys each. Santa takes three. How many remain?', '5', '6', '11'],
+      ['How many wheels do two bicycles and one tricycle have?', '7', '8', '6'],
+      ['A sleigh flies for 30 minutes from 8.45. When does it land?', '9.15', '9.30', '9.45'],
+      ['How many gloves does Santa need for three pairs plus one spare?', '7', '4', '8'],
+      ['Santa is taller than Pip but shorter than Dot. Who is tallest?', 'Dot', 'Pip', 'Santa'],
+      ['If December starts on Monday, which day is 8 December?', 'Monday', 'Tuesday', 'Sunday'],
+      ['A red hat costs 20p more than a 50p scarf. What do both cost?', '£1.20', '70p', '£1.00'],
+      ['What is half of half a pizza?', 'A quarter', 'A third', 'An eighth'],
+      ['Pip is third in a line of eight elves. How many stand behind Pip?', '5', '6', '4'],
+      ['A train has five carriages. Which one is exactly in the middle?', 'Third', 'Second', 'Fourth'],
+      ['You need 10 bells. Packs hold 4 bells. How many packs must you buy?', '3', '2', '4'],
+    ],
+  },
+  Medium: {
+    1: [
+      ['Which force keeps a satellite in orbit around Earth?', 'Gravity', 'Friction', 'Magnetism'],
+      ['Which planet lies between Earth and Jupiter in order from the Sun?', 'Mars', 'Venus', 'Saturn'],
+      ['What does a light-year measure?', 'Distance', 'Time', 'Brightness'],
+      ['Which planet completes an orbit of the Sun the fastest?', 'Mercury', 'Venus', 'Earth'],
+      ['Which planet has a giant storm called the Great Red Spot?', 'Jupiter', 'Neptune', 'Saturn'],
+      ['A space rock reaches the ground. What is it now called?', 'A meteorite', 'A meteor', 'A meteoroid'],
+      ['What do we call the path of a planet around a star?', 'An orbit', 'An axis', 'A phase'],
+      ['What causes most of the tides on Earth?', 'The Moon’s gravity', 'Earth’s magnetism', 'The wind'],
+      [
+        'Which feature of Earth is the main cause of our seasons?',
+        'Its tilted axis',
+        'Its changing speed',
+        'Its magnetic poles',
+      ],
+      ['Which of these is a dwarf planet?', 'Pluto', 'Uranus', 'Neptune'],
+      ['What lies between the Sun and Earth during a total solar eclipse?', 'The Moon', 'Mars', 'Venus'],
+      [
+        'How far does light travel in 2 seconds at 300,000 km per second?',
+        '600,000 km',
+        '150,000 km',
+        '900,000 km',
+      ],
+      ['Who wrote ‘A Christmas Carol’?', 'Charles Dickens', 'Jane Austen', 'William Shakespeare'],
+      ['What is Scrooge’s first name in ‘A Christmas Carol’?', 'Ebenezer', 'Edmund', 'Ezekiel'],
+      ['Which word means ‘Christmas’ in the French greeting ‘Joyeux Noël’?', 'Noël', 'Joyeux', 'Hiver'],
+      ['Which language is the Christmas greeting ‘Feliz Navidad’ in?', 'Spanish', 'French', 'Italian'],
+      ['Santa lands in Sydney on Christmas Day. Which season is it?', 'Summer', 'Winter', 'Spring'],
+      ['A carol is in 3/4 time. How many crotchet beats are in a bar?', '3', '4', '6'],
+      ['Which group of instruments includes the trombone?', 'Brass', 'Woodwind', 'Percussion'],
+      ['In music, what does a crescendo tell the choir to do?', 'Get louder', 'Get faster', 'Get quieter'],
+      ['Which artist painted ‘The Starry Night’?', 'Vincent van Gogh', 'Claude Monet', 'Pablo Picasso'],
+      [
+        'In a play, what is a long speech by one character called?',
+        'A monologue',
+        'A dialogue',
+        'A prologue',
+      ],
+      [
+        'Which play features two families called Montague and Capulet?',
+        'Romeo and Juliet',
+        'Macbeth',
+        'Hamlet',
+      ],
+      ['What type of poem traditionally has 14 lines?', 'A sonnet', 'A ballad', 'A limerick'],
+      ['Which city is the capital of Australia?', 'Canberra', 'Sydney', 'Melbourne'],
+      ['Which currency would an elf use in Tokyo?', 'Yen', 'Won', 'Yuan'],
+      ['Which language do most people in Brazil speak?', 'Portuguese', 'Spanish', 'French'],
+      ['Which mountain range separates Spain from France?', 'The Pyrenees', 'The Alps', 'The Andes'],
+      [
+        'Which line of latitude divides Earth into north and south?',
+        'The Equator',
+        'The Arctic Circle',
+        'The Tropic of Cancer',
+      ],
+      ['What is the latitude of the North Pole?', '90° N', '180° N', '0°'],
+      ['Which river runs through Paris?', 'The Seine', 'The Rhine', 'The Danube'],
+      ['A map scale is 1 cm to 5 km. What distance does 3.5 cm show?', '17.5 km', '15.5 km', '12.5 km'],
+      ['What is molten rock called while it is still underground?', 'Magma', 'Lava', 'Ash'],
+      [
+        'Which layer of Earth lies directly below the crust?',
+        'The mantle',
+        'The inner core',
+        'The outer core',
+      ],
+      ['Which civilisation built the Colosseum?', 'The Romans', 'The ancient Greeks', 'The Egyptians'],
+      ['Which century includes the year 1843?', '19th century', '18th century', '20th century'],
+      ['At dawn it is −7°C. The temperature rises by 12°C. What is it now?', '5°C', '−5°C', '19°C'],
+      ['Which of these numbers is prime?', '37', '39', '51'],
+      ['A game costs £24. A voucher saves £6. What percentage is that?', '25%', '20%', '30%'],
+      ['An elf solves 3x + 2 = 17. What is x?', '5', '6', '7'],
+      ['Which angle is obtuse?', '120°', '80°', '220°'],
+      ['What is the longest side of a right-angled triangle called?', 'Hypotenuse', 'Diagonal', 'Diameter'],
+      ['What is the square root of 144?', '12', '14', '72'],
+      ['Which fraction is equal to 0.375?', '3/8', '3/5', '3/4'],
+      ['A circular wreath has a diameter of 54 cm. What is its radius?', '27 cm', '108 cm', '81 cm'],
+      ['Which expression means five more than twice the number of gifts, g?', '2g + 5', '5g + 2', '2(g + 5)'],
+      ['What is the mean of these four scores — 4, 6, 9 and 13?', '8', '7', '9'],
+      ['What is the chance of rolling above 4 on a fair six-sided die?', '1/3', '1/2', '1/6'],
+      ['What device is used in ‘The snow sparkled like diamonds’?', 'Simile', 'Metaphor', 'Alliteration'],
+      [
+        '‘The moon winked at Santa’ is an example of which device?',
+        'Personification',
+        'Alliteration',
+        'Rhyme',
+      ],
+      ['Which word is the adverb in ‘The sleigh landed gently’?', 'Gently', 'Landed', 'Sleigh'],
+      ['Which word is a conjunction in ‘We sang because it snowed’?', 'Because', 'Sang', 'Snowed'],
+      ['Which pair of words are homophones?', 'Sleigh and slay', 'Snow and glow', 'Star and start'],
+      ['Which spelling is correct?', 'Necessary', 'Neccessary', 'Necesary'],
+      ['Which of these words is a palindrome?', 'Radar', 'Radial', 'Reader'],
+      ['Which phrase uses alliteration?', 'Six silver sleighs', 'Ice like glass', 'Bright as day'],
+      ['Which computer part runs the main program instructions?', 'CPU', 'SSD', 'RAM'],
+      ['How many bits make one byte on a modern computer?', '8', '4', '16'],
+      ['Which file extension usually identifies a sound recording?', 'MP3', 'JPG', 'PNG'],
+      ['Which of these could be a binary number?', '10110', '10012', '11020'],
+      ['Which gas makes up most of Earth’s atmosphere?', 'Nitrogen', 'Oxygen', 'Carbon dioxide'],
+      ['What is the chemical symbol for gold on Santa’s belt?', 'Au', 'Ag', 'Al'],
+      ['Which gas do green plants take in for photosynthesis?', 'Carbon dioxide', 'Oxygen', 'Hydrogen'],
+      ['Which pigment makes holly leaves green?', 'Chlorophyll', 'Melanin', 'Haemoglobin'],
+      ['Which blood cells carry oxygen round the body?', 'Red blood cells', 'White blood cells', 'Platelets'],
+      ['Which organs filter waste from the blood to produce urine?', 'Kidneys', 'Lungs', 'Intestines'],
+      ['Which particles in an atom carry a negative charge?', 'Electrons', 'Protons', 'Neutrons'],
+      ['Which of these has a pH below 7?', 'Lemon juice', 'Pure water at 25°C', 'Soapy water'],
+      ['What is the unit of electric current?', 'Ampere', 'Volt', 'Watt'],
+      [
+        'When ice changes straight into water vapour, what is it called?',
+        'Sublimation',
+        'Condensation',
+        'Melting',
+      ],
+      ['Which force slows a sled as it slides across rough snow?', 'Friction', 'Upthrust', 'Tension'],
+      [
+        'What type of energy does a moving sleigh have due to its speed?',
+        'Kinetic energy',
+        'Chemical energy',
+        'Elastic energy',
+      ],
+    ],
+    2: [
+      [
+        'What type of galaxy is the Milky Way?',
+        'A spiral galaxy',
+        'An elliptical galaxy',
+        'An irregular galaxy',
+      ],
+      [
+        'Why is there no sound between two spacewalkers in a vacuum?',
+        'No medium for sound',
+        'Too little gravity',
+        'Too much sunlight',
+      ],
+      [
+        'The asteroid belt lies mainly between the orbits of which planets?',
+        'Mars and Jupiter',
+        'Earth and Mars',
+        'Jupiter and Saturn',
+      ],
+      ['Which planet is hotter on average at its surface than Mercury?', 'Venus', 'Earth', 'Mars'],
+      ['A planet rotates once in 12 hours. How far does it turn in one hour?', '30°', '15°', '45°'],
+      [
+        'What is happening to the lit part we see as the Moon waxes?',
+        'It is growing',
+        'It is shrinking',
+        'It is unchanged',
+      ],
+      ['Which composer wrote the music for ‘The Nutcracker’?', 'Tchaikovsky', 'Mozart', 'Chopin'],
+      [
+        'In ‘A Christmas Carol’, whose ghost warns Scrooge of three spirits?',
+        'Jacob Marley',
+        'Bob Cratchit',
+        'Tiny Tim',
+      ],
+      [
+        'What marks the day with the fewest hours of daylight each year?',
+        'Winter solstice',
+        'Autumn equinox',
+        'Summer solstice',
+      ],
+      ['Which Latin number gave December its name?', 'Ten', 'Twelve', 'Nine'],
+      ['An elf plays a note at 440 Hz. What frequency is one octave higher?', '880 Hz', '660 Hz', '220 Hz'],
+      ['In music, what does the direction ‘piano’ mean?', 'Play softly', 'Play quickly', 'Play smoothly'],
+      ['A sled covers 450 m in 30 seconds. What is its average speed?', '15 m/s', '12 m/s', '18 m/s'],
+      ['Which number is both a square and a cube?', '64', '36', '81'],
+      ['Which equation has the solution x = −3?', '2x + 7 = 1', '3x − 1 = 8', '4x + 3 = 15'],
+      ['A triangular flag has angles of 42° and 63°. Find its third angle.', '75°', '85°', '105°'],
+      ['Red and green lights are in a 2 to 3 ratio. How many of 40 are red?', '16', '24', '20'],
+      ['How many different orders can three distinct baubles hang in a row?', '6', '9', '3'],
+      ['A £60 gift rises in price by £12. What is the percentage increase?', '20%', '12%', '25%'],
+      ['What is the area of a triangular sail 8 m wide and 5 m high?', '20 m²', '40 m²', '13 m²'],
+      ['How many edges does a triangular prism have?', '9', '6', '12'],
+      ['If x = −4, what is x² + 2x?', '8', '24', '−24'],
+      ['What is the median of 4, 13, 7, 10 and 2?', '7', '4', '10'],
+      ['An elf writes 110 in binary. What is its value in decimal?', '6', '5', '7'],
+      ['Which blood vessels normally carry blood away from the heart?', 'Arteries', 'Veins', 'Capillaries'],
+      ['Which part of a human cell contains most of its DNA?', 'Nucleus', 'Ribosome', 'Cell membrane'],
+      [
+        'Which compound has one carbon atom and two oxygen atoms?',
+        'Carbon dioxide',
+        'Carbon monoxide',
+        'Calcium oxide',
+      ],
+      [
+        'What does a catalyst reduce to speed up a reaction?',
+        'Activation energy',
+        'Mass of the products',
+        'Number of atoms',
+      ],
+      ['Which process transfers heat through the vacuum of space?', 'Radiation', 'Convection', 'Conduction'],
+      ['Why does a straw look bent as it enters a glass of water?', 'Refraction', 'Reflection', 'Absorption'],
+      [
+        'Which term describes lines running from pole to pole on a globe?',
+        'Meridians',
+        'Parallels',
+        'Contours',
+      ],
+      ['Which of these rivers flows into the Mediterranean Sea?', 'The Nile', 'The Amazon', 'The Thames'],
+      [
+        'Which mountain range runs along the western edge of South America?',
+        'The Andes',
+        'The Rockies',
+        'The Alps',
+      ],
+      ['Who is king of the fairies in ‘A Midsummer Night’s Dream’?', 'Oberon', 'Puck', 'Lysander'],
+      [
+        'Which sentence uses the passive voice?',
+        'The gift was wrapped',
+        'I wrapped the gift',
+        'The elf is wrapping',
+      ],
+      ['Which term means an exaggerated statement for effect?', 'Hyperbole', 'Irony', 'Analogy'],
+    ],
+    3: [
+      [
+        'Light travels at 300,000 km/s. How far does it go in 8 minutes?',
+        '144 million km',
+        '24 million km',
+        '480 million km',
+      ],
+      [
+        'A lunar eclipse can only occur during which phase of the Moon?',
+        'Full Moon',
+        'New Moon',
+        'First quarter',
+      ],
+      ['What powers the Sun’s core?', 'Nuclear fusion', 'Nuclear fission', 'Combustion'],
+      ['Which planet’s axis is tilted so far that it spins on its side?', 'Uranus', 'Saturn', 'Mars'],
+      [
+        'Which particles do you count to find an element’s atomic number?',
+        'Protons',
+        'Neutrons',
+        'Electrons',
+      ],
+      ['Which formula represents sodium chloride in road salt?', 'NaCl', 'HCl', 'KOH'],
+      [
+        'In a series circuit, which quantity is equal through every lamp?',
+        'Current',
+        'Voltage',
+        'Resistance',
+      ],
+      ['A 12 V battery powers a 4 Ω lamp. What current passes through it?', '3 A', '48 A', '0.33 A'],
+      ['A 4 kg sleigh accelerates at 3 m/s². What is the net force?', '12 N', '7 N', '1.33 N'],
+      ['Which part of the eye adjusts the size of the pupil?', 'Iris', 'Cornea', 'Retina'],
+      ['Which plant vessels carry water up a Christmas tree?', 'Xylem', 'Phloem', 'Stomata'],
+      ['Which organ produces the hormone insulin?', 'Pancreas', 'Liver', 'Thyroid'],
+      [
+        'Which type of cell division makes identical copies for growth?',
+        'Mitosis',
+        'Meiosis',
+        'Fertilisation',
+      ],
+      [
+        'Which figure of speech pairs opposites, as in ‘deafening silence’?',
+        'Oxymoron',
+        'Onomatopoeia',
+        'Euphemism',
+      ],
+      ['Which word means a story that represents a deeper message?', 'Allegory', 'Monologue', 'Biography'],
+      ['What is the slope of the line through (2, 3) and (4, 9)?', '3', '2', '6'],
+      ['What is the sum of the interior angles of a hexagon?', '720°', '540°', '900°'],
+      ['The area of a square gift tag is 81 cm². What is its perimeter?', '36 cm', '18 cm', '27 cm'],
+      ['What is the probability of two heads in two fair coin tosses?', '1/4', '1/3', '1/2'],
+      ['Which fraction is closest to 0.7?', '5/7', '2/3', '3/4'],
+      ['An elf buys a £40 toy at 15% off. How much does the elf pay?', '£34', '£36', '£25'],
+      ['A wreath has a radius of 5 cm. What is its circumference?', '10π cm', '25π cm', '5π cm'],
+      ['A rocket flies at 72 km/h. How many metres is that per second?', '20', '12', '24'],
+      ['What is the smallest integer that satisfies 3x − 2 > 10?', '5', '4', '3'],
+    ],
+    6: [
+      ['A £50 gift rises by 20%, then falls by 20%. What does it cost now?', '£48', '£50', '£46'],
+      ['How many different pairs can Santa make from 6 reindeer?', '15', '30', '12'],
+      ['Two fair dice roll together. What is the chance of a total of 7?', '1/6', '1/12', '1/11'],
+      [
+        'Bells ring every 12 and 18 seconds. Both ring now. When next together?',
+        'In 36 seconds',
+        'In 30 seconds',
+        'In 72 seconds',
+      ],
+      [
+        'A gift cube doubles in side length. How does the volume change?',
+        '8 times as large',
+        '6 times as large',
+        '4 times as large',
+      ],
+      [
+        'A probe is 5 light-seconds away. How long for a radar signal and echo?',
+        '10 seconds',
+        '5 seconds',
+        '25 seconds',
+      ],
+      ['Which expression equals (x + 3)(x − 3)?', 'x² − 9', 'x² + 9', 'x² − 6x + 9'],
+      [
+        'If all elves sing and no singers skate, which must be true?',
+        'No elves skate',
+        'All skaters sing',
+        'Only elves sing',
+      ],
+      ['A clock reads 3.30. What is the smaller angle between the hands?', '75°', '90°', '60°'],
+      [
+        'A star’s light shifts to longer wavelengths. What is this called?',
+        'Redshift',
+        'Blueshift',
+        'Refraction',
+      ],
+      [
+        'Why does metal feel colder than wood if both are at 0°C?',
+        'Faster heat transfer',
+        'Less thermal energy',
+        'Lower melting point',
+      ],
+      ['A sleigh flies 5 km east, then 12 km north. How far from the start?', '13 km', '17 km', '15 km'],
+    ],
+  },
+  Hard: {
+    1: [
+      ['Which spice in mulled wine comes from dried flower buds?', 'Cloves', 'Cinnamon', 'Nutmeg'],
+      ['Which Italian Christmas bread traditionally comes from Milan?', 'Panettone', 'Pandoro', 'Panforte'],
+      [
+        'Which Christmas plant takes water from the branches of a host tree?',
+        'Mistletoe',
+        'Poinsettia',
+        'Holly',
+      ],
+      ['What is the surname of Scrooge’s clerk in ‘A Christmas Carol’?', 'Cratchit', 'Marley', 'Fezziwig'],
+      ['Which composer wrote the oratorio ‘Messiah’?', 'Handel', 'Haydn', 'Bach'],
+      [
+        'Which instrument gives the Sugar Plum Fairy her bell-like tune?',
+        'Celesta',
+        'Harpsichord',
+        'Bassoon',
+      ],
+      ['Which chemical element has the symbol Sn?', 'Tin', 'Silver', 'Sodium'],
+      [
+        'Which country gave the world the Christmas song ‘Silent Night’?',
+        'Austria',
+        'Germany',
+        'Switzerland',
+      ],
+      [
+        'Which festive spice comes from the seed of the same fruit as mace?',
+        'Nutmeg',
+        'Cardamom',
+        'Allspice',
+      ],
+      ['Which author wrote ‘The Snow Queen’?', 'H. C. Andersen', 'Oscar Wilde', 'Brothers Grimm'],
+      [
+        'The winter solstice in London is which event in Sydney?',
+        'Summer solstice',
+        'Autumn equinox',
+        'Spring equinox',
+      ],
+      ['A £60 tree costs £45 in the sale. What was the discount?', '25%', '15%', '33⅓%'],
+      ['Which planet takes longer to spin once than to orbit the Sun?', 'Venus', 'Mercury', 'Uranus'],
+      ['Which moon of Saturn has a thick nitrogen atmosphere?', 'Titan', 'Europa', 'Triton'],
+      ['What is the Sun’s visible surface called?', 'Photosphere', 'Chromosphere', 'Corona'],
+      ['Which constellation contains the bright star Betelgeuse?', 'Orion', 'Cygnus', 'Taurus'],
+      ['Which planet has moons called Phobos and Deimos?', 'Mars', 'Neptune', 'Uranus'],
+      ['Which force holds the Sun together against outward pressure?', 'Gravity', 'Magnetism', 'Friction'],
+      ['Which of these planets has no natural moons?', 'Venus', 'Mars', 'Neptune'],
+      ['Which star is nearest to the Sun?', 'Proxima Centauri', 'Sirius', 'Vega'],
+      ['What is the main gas in the atmosphere of Venus?', 'Carbon dioxide', 'Nitrogen', 'Methane'],
+      [
+        'Which Apollo mission first carried people into orbit around the Moon?',
+        'Apollo 8',
+        'Apollo 10',
+        'Apollo 11',
+      ],
+      ['Which planet has a moon called Ganymede?', 'Jupiter', 'Uranus', 'Neptune'],
+      ['Which is the largest object in the main asteroid belt?', 'Ceres', 'Vesta', 'Eris'],
+      [
+        'Which molecule carries amino acids to the ribosome?',
+        'Transfer RNA',
+        'Messenger RNA',
+        'Ribosomal RNA',
+      ],
+      ['What is the SI unit of electrical resistance?', 'Ohm', 'Ampere', 'Volt'],
+      ['What is the atomic number of carbon?', '6', '12', '14'],
+      [
+        'Which part of the brain helps coordinate movement and balance?',
+        'Cerebellum',
+        'Hippocampus',
+        'Hypothalamus',
+      ],
+      [
+        'Which blood component forms a plug to seal a damaged vessel?',
+        'Platelets',
+        'Red blood cells',
+        'White blood cells',
+      ],
+      ['Which element is central to a chlorophyll molecule?', 'Magnesium', 'Iron', 'Calcium'],
+      [
+        'Which particle has the same mass as an electron but opposite charge?',
+        'Positron',
+        'Proton',
+        'Neutron',
+      ],
+      ['Which gas is most abundant in dry air after nitrogen and oxygen?', 'Argon', 'Carbon dioxide', 'Neon'],
+      ['What kind of rock forms when limestone undergoes metamorphism?', 'Marble', 'Slate', 'Granite'],
+      ['Which change of state releases heat to the surroundings?', 'Condensation', 'Melting', 'Evaporation'],
+      ['Which colour has the shortest wavelength in the visible spectrum?', 'Violet', 'Green', 'Red'],
+      ['Which of these units measures electric charge?', 'Coulomb', 'Farad', 'Watt'],
+      ['Which mountains traditionally mark part of Europe’s border with Asia?', 'Urals', 'Andes', 'Alps'],
+      ['Which of these cities lies furthest north?', 'Edinburgh', 'Dublin', 'Copenhagen'],
+      ['Which river flows through Vienna, Bratislava and Budapest?', 'Danube', 'Rhine', 'Vistula'],
+      ['Which country contains the ancient city of Petra?', 'Jordan', 'Egypt', 'Türkiye'],
+      ['Which island is shared by Indonesia, Malaysia and Brunei?', 'Borneo', 'Sumatra', 'Java'],
+      ['Which sea lies between Italy and Croatia?', 'Adriatic', 'Aegean', 'Tyrrhenian'],
+      ['Which of these African countries has no coastline?', 'Zambia', 'Angola', 'Mozambique'],
+      ['Which is the largest desert on Earth by area?', 'Antarctic Desert', 'Sahara', 'Arabian Desert'],
+      ['Which of these capitals is south of the equator?', 'Nairobi', 'Cairo', 'Bangkok'],
+      ['Which country contains the city of Timbuktu?', 'Mali', 'Niger', 'Morocco'],
+      ['Which modern country contains most of the Atacama Desert?', 'Chile', 'Peru', 'Argentina'],
+      ['Which strait separates Alaska from Russia?', 'Bering Strait', 'Davis Strait', 'Denmark Strait'],
+      [
+        'Who painted ‘The Persistence of Memory’, known for its melting clocks?',
+        'Salvador Dalí',
+        'René Magritte',
+        'Joan Miró',
+      ],
+      [
+        'Which author created the detective Hercule Poirot?',
+        'Agatha Christie',
+        'Dorothy L. Sayers',
+        'Arthur Conan Doyle',
+      ],
+      [
+        'Which Shakespeare play features the twins Viola and Sebastian?',
+        'Twelfth Night',
+        'The Tempest',
+        'As You Like It',
+      ],
+      ['Which poet wrote ‘Ode to a Nightingale’?', 'John Keats', 'Lord Byron', 'William Wordsworth'],
+      ['Which composer wrote the opera ‘The Magic Flute’?', 'Mozart', 'Beethoven', 'Verdi'],
+      ['Which artist created the print ‘The Great Wave off Kanagawa’?', 'Hokusai', 'Hiroshige', 'Utamaro'],
+      [
+        'Which novel opens with the words ‘Call me Ishmael’?',
+        'Moby-Dick',
+        'Treasure Island',
+        'Robinson Crusoe',
+      ],
+      ['What is the relative minor key of C major?', 'A minor', 'C minor', 'E minor'],
+      ['The word ‘algebra’ comes from which language?', 'Arabic', 'Greek', 'Latin'],
+      [
+        'In Greek mythology, which craftsman built the Labyrinth on Crete?',
+        'Daedalus',
+        'Hephaestus',
+        'Perseus',
+      ],
+      [
+        'Which author created the fictional town of Macondo?',
+        'García Márquez',
+        'Jorge Luis Borges',
+        'Isabel Allende',
+      ],
+      [
+        'Which term describes words that imitate sounds, such as ‘buzz’?',
+        'Onomatopoeia',
+        'Alliteration',
+        'Assonance',
+      ],
+      ['A sleigh travels 18 km in 12 minutes. What is its average speed?', '90 km/h', '72 km/h', '108 km/h'],
+      ['Two fair coins land together. What is the chance of exactly one head?', '1/2', '1/4', '3/4'],
+      ['Which regular polygon has an exterior angle of 24°?', '15 sides', '12 sides', '18 sides'],
+      ['What is the median of 9, 3, 8, 14, 7 and 1?', '7.5', '7', '8'],
+      ['Which of these is a prime number?', '97', '91', '93'],
+      ['How many different ways can four elves stand in a line?', '24', '16', '12'],
+      ['What is 15% of 240 presents?', '36', '32', '42'],
+      ['A circle’s radius doubles. What happens to its area?', 'It quadruples', 'It doubles', 'It triples'],
+      ['What is the next term in the Fibonacci sequence 8, 13, 21, 34?', '55', '47', '58'],
+      ['What is the decimal value of the binary number 10110?', '22', '26', '18'],
+      ['Which of these Roman numerals represents 490?', 'CDXC', 'DXC', 'CDLX'],
+      ['If 3 raised to the power x is 81, what is x?', '4', '3', '9'],
+    ],
+    2: [
+      ['Which city hosted the first performance of Handel’s ‘Messiah’?', 'Dublin', 'London', 'Vienna'],
+      ['What is a poinsettia’s bright red bract?', 'A modified leaf', 'A flower bud', 'A seed pod'],
+      [
+        'Which writer gave us the original story behind ‘The Nutcracker’?',
+        'E. T. A. Hoffmann',
+        'Hans C. Andersen',
+        'Charles Perrault',
+      ],
+      [
+        'Who wrote the poem that became ‘In the Bleak Midwinter’?',
+        'Christina Rossetti',
+        'Emily Dickinson',
+        'Elizabeth Bishop',
+      ],
+      ['Which reindeer has the same name as the German word for thunder?', 'Donner', 'Blitzen', 'Comet'],
+      [
+        'What does the word ‘advent’ mean in its original Latin sense?',
+        'Arrival',
+        'Preparation',
+        'Expectation',
+      ],
+      [
+        'What is the name for the point in Earth’s orbit nearest the Sun?',
+        'Perihelion',
+        'Perigee',
+        'Aphelion',
+      ],
+      ['Which planet was predicted mathematically before its discovery?', 'Neptune', 'Uranus', 'Saturn'],
+      ['Which constellation contains the North Star, Polaris?', 'Ursa Minor', 'Ursa Major', 'Cassiopeia'],
+      [
+        'What is the final stellar remnant expected for our Sun?',
+        'White dwarf',
+        'Neutron star',
+        'Black hole',
+      ],
+      ['What causes most of the green glow of the northern lights?', 'Atomic oxygen', 'Hydrogen', 'Helium'],
+      ['Which spacecraft was first to enter interstellar space?', 'Voyager 1', 'Voyager 2', 'Pioneer 10'],
+      ['What do we call ground frozen for at least two consecutive years?', 'Permafrost', 'Pack ice', 'Firn'],
+      [
+        'Which organelle packages proteins for export from a cell?',
+        'Golgi apparatus',
+        'Lysosome',
+        'Nucleolus',
+      ],
+      ['Which element has the highest atomic number here?', 'Platinum', 'Silver', 'Copper'],
+      ['What is the chemical formula for bicarbonate of soda?', 'NaHCO₃', 'Na₂CO₃', 'CaCO₃'],
+      [
+        'Which law links gas pressure to volume at constant temperature?',
+        'Boyle’s law',
+        'Charles’s law',
+        'Ohm’s law',
+      ],
+      [
+        'What is the term for a star that suddenly brightens as it explodes?',
+        'Supernova',
+        'Red giant',
+        'Pulsar',
+      ],
+      ['Which language family includes Finnish and Hungarian?', 'Uralic', 'Indo-European', 'Turkic'],
+      [
+        'Which artist sculpted the marble ‘David’ in Florence’s Accademia?',
+        'Michelangelo',
+        'Donatello',
+        'Bernini',
+      ],
+      ['Which modernist novel follows Leopold Bloom around Dublin?', 'Ulysses', 'Mrs Dalloway', 'The Trial'],
+      ['What is the interval of six semitones called in music?', 'Tritone', 'Perfect fifth', 'Major third'],
+      ['Which of these scripts appears on the Rosetta Stone?', 'Demotic', 'Cuneiform', 'Linear B'],
+      ['Which body of water receives the River Volga?', 'Caspian Sea', 'Black Sea', 'Baltic Sea'],
+      ['What is the musical term for a gradual increase in tempo?', 'Accelerando', 'Crescendo', 'Ritardando'],
+      ['A sack is 60% full. Another 18 identical toys fill it. Capacity?', '45 toys', '30 toys', '48 toys'],
+      ['Two fair dice roll. What is the chance of a total of at least 10?', '1/6', '1/4', '1/9'],
+      ['How many diagonals can you draw inside a regular octagon?', '20', '24', '16'],
+      ['What is the positive square root of 0.0009?', '0.03', '0.003', '0.3'],
+      ['A cube has a surface area of 150 cm². What is its volume?', '125 cm³', '100 cm³', '216 cm³'],
+      ['The ratio of red to blue gifts is 3 to 5. How many of 56 are red?', '21', '24', '35'],
+      ['A satellite orbits every 96 minutes. How many orbits in 24 hours?', '15', '16', '14'],
+      ['What is the sum of the first 15 positive integers?', '120', '105', '135'],
+      ['Which fraction equals the recurring decimal 0.272727…?', '3/11', '27/100', '7/25'],
+      ['At 6.20, what is the smaller angle between the clock hands?', '70°', '60°', '80°'],
+      ['How many different arrangements of the letters in ‘NOON’ exist?', '6', '12', '4'],
+    ],
+    3: [
+      ['In ‘The Twelve Days of Christmas’, how many gold rings arrive in all?', '40', '35', '45'],
+      [
+        'Which Christmas carol takes its tune from ‘Greensleeves’?',
+        'What Child Is This?',
+        'The First Noel',
+        'Away in a Manger',
+      ],
+      ['Which metal gives a green flame in a flame test?', 'Barium', 'Strontium', 'Sodium'],
+      ['Which of these elements is not named after a celestial body?', 'Neon', 'Helium', 'Uranium'],
+      [
+        'What is the boundary beyond which light cannot escape a black hole?',
+        'Event horizon',
+        'Photon sphere',
+        'Accretion disc',
+      ],
+      [
+        'How many times does Mercury orbit the Sun per Earth year, roughly?',
+        '4.15 orbits',
+        '2.25 orbits',
+        '6.35 orbits',
+      ],
+      ['What is the approximate orbital speed of Earth around the Sun?', '30 km/s', '3 km/s', '300 km/s'],
+      ['Which SI base unit measures luminous intensity?', 'Candela', 'Lumen', 'Lux'],
+      ['Which enzyme starts breaking down starch in the mouth?', 'Amylase', 'Lipase', 'Pepsin'],
+      [
+        'Which scientist formulated the quantum uncertainty principle?',
+        'Werner Heisenberg',
+        'Erwin Schrödinger',
+        'Niels Bohr',
+      ],
+      ['Which composer wrote the ‘Goldberg Variations’?', 'J. S. Bach', 'Schumann', 'Chopin'],
+      [
+        'What type of poem has 19 lines and two repeated refrains?',
+        'Villanelle',
+        'Sestina',
+        'Petrarchan sonnet',
+      ],
+      ['A gift costs £72 after 20% off, then 10% off. Original price?', '£100', '£96', '£102'],
+      ['If log₂(x) = 5, what is log₂(x²)?', '10', '25', '7'],
+      [
+        'Two elves finish a batch alone in 6 or 12 min. How long together?',
+        '4 minutes',
+        '6 minutes',
+        '9 minutes',
+      ],
+      ['A 3-digit lock uses 0–9 with no repeats. How many codes are there?', '720', '1,000', '648'],
+      ['Pick 2 of 3 red and 2 blue balls at random. Chance both are red?', '3/10', '9/25', '2/5'],
+      ['How many ordered pairs of scores on two six-sided dice total 9?', '4', '2', '5'],
+      ['What is the next perfect cube after 729?', '1,000', '900', '1,331'],
+      ['How many triangles can you form from the corners of a regular hexagon?', '20', '18', '24'],
+      ['If x + 1/x = 5, what is x² + 1/x²?', '23', '25', '27'],
+      ['How many positive divisors does the number 36 have?', '9', '8', '6'],
+      [
+        'A planet’s radius triples at constant density. Its mass becomes…',
+        '27 times as large',
+        '9 times as large',
+        '3 times as large',
+      ],
+      ['What is the derivative of x³ at x = 2?', '12', '8', '6'],
+    ],
+    6: [
+      ['Santa rolls two fair dice. Given at least one 6, chance both show 6?', '1/11', '1/6', '1/12'],
+      ['Cut a painted cube into 27 equal cubes. How many have 2 painted faces?', '12', '8', '6'],
+      [
+        'A rocket flies 60 km at 30 km/h and back at 60 km/h. Average speed?',
+        '40 km/h',
+        '45 km/h',
+        '42 km/h',
+      ],
+      ['Four elves draw their four hats at random. Chance none gets their own?', '3/8', '1/4', '1/3'],
+      ['How many arrangements of ‘TINSEL’ start and end in a vowel?', '48', '24', '72'],
+      ['A 4-digit code can start with 0. How many codes have exactly one 7?', '2,916', '3,240', '3,600'],
+      ['A comet orbits the Sun with a semimajor axis of 4 AU. Its period?', '8 years', '16 years', '4 years'],
+      [
+        'What did the festive greeting ‘wassail’ traditionally wish someone?',
+        'Good health',
+        'A rich harvest',
+        'A safe journey',
+      ],
+      ['How many gifts come in ‘The Twelve Days of Christmas’, counting repeats?', '364', '365', '378'],
+      ['A right triangle has sides 5, 12 and 13 cm. Radius of its incircle?', '2 cm', '2.5 cm', '3 cm'],
+      [
+        'A simple pendulum gets four times as long. Its small-swing period…',
+        'Doubles',
+        'Quadruples',
+        'Halves',
+      ],
+      ['How many positive integers below 100 are divisible by 3 or 5 or both?', '46', '47', '52'],
+    ],
+  },
 }
 
 </script>
@@ -1440,6 +2131,7 @@ const costLabel = (n) => `${n} star${n === 1 ? '' : 's'}`
 const names = ['', '', '', '']
 let count = 2,
   rounds = 3,
+  difficulty = 'Beginner',
   game = null,
   deck,
   question,
@@ -1453,14 +2145,6 @@ let tick,
   rolling = false
 const duration = 20000
 const team = () => game.teams[game.current]
-const shuffle = (items) => {
-  const list = [...items]
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[list[i], list[j]] = [list[j], list[i]]
-  }
-  return list
-}
 function chime(...notes) {
   if (!sound || !window.AudioContext) return
   try {
@@ -1501,6 +2185,7 @@ function setup() {
  <h1 aria-label="Santa’s Planet Grab">${logo()}</h1>
  <form class="panel" id="setup">
  <div class="settings">${picker('Teams', [2, 3, 4], count)}${picker('Rounds', [2, 3], rounds)}</div>
+ <div class="difficulty">${picker('Difficulty', Object.keys(trivia), difficulty)}</div>
  <div class="label">Team names <span>(optional)</span></div>
  <div class="names">${names
    .slice(0, count)
@@ -1522,7 +2207,7 @@ function begin() {
     names.slice(0, count).map((s, i) => s.trim() || defaults[i]),
     rounds,
   )
-  deck = Object.fromEntries(Object.entries(trivia).map(([cost, rows]) => [cost, shuffle(rows)]))
+  deck = createDeck(difficulty)
   chime(392, 523, 659)
   render()
 }
@@ -1557,7 +2242,7 @@ function board() {
     : six
       ? 'Try Santa’s secret planet or split your six points.'
       : 'Choose a planet. Spend its cost to try for that many stars.'
-  return `<div class="board"><div class="turn"><strong class="t${game.current}">${escapeText(team().name)}</strong><span>Round ${game.round} of ${rounds}</span></div>
+  return `<div class="board"><div class="turn"><strong class="t${game.current}">${escapeText(team().name)}</strong><span>Round ${game.round} of ${rounds} · ${difficulty}</span></div>
  ${scoreboard()}
  <div class="map">
  <svg class="orbit" viewBox="0 0 900 360" preserveAspectRatio="none" aria-hidden="true"><path d="M138 90C260 50 385 138 455 90S740 5 775 90S894 322 760 278S530 196 450 274S81 328 134 274S-30 124 138 90Z"/></svg>
@@ -1599,7 +2284,7 @@ function result() {
 function finish() {
   const total = game.teams.reduce((sum, t) => sum + t.stars, 0)
   return `<section class="end"><h1>Mission complete!</h1><p>Together you collected <strong>${costLabel(total)}</strong></p>${scoreboard(true)}
- <div class="actions">${button('again', icon('back') + ' Play again', 'primary') + button('setup', 'Change teams', 'secondary')}</div></section>`
+ <div class="actions">${button('again', icon('back') + ' Play again', 'primary') + button('setup', 'Change settings', 'secondary')}</div></section>`
 }
 function render() {
   const phase = game.phase
@@ -1676,8 +2361,8 @@ function show(kind) {
   const title = help ? 'How to play' : skip ? 'End this turn?' : reset ? 'Leave this game?' : 'Game paused'
   const body = help
     ? `<ol>
- <li>Split into teams. One host clicks for everyone.</li>
- <li>Roll once per turn. Spend the roll on planet visits. A planet’s star value is also its cost.</li>
+ <li>One host chooses a level for all teams. Choose Beginner for children, Medium for students or Hard for adults.</li>
+ <li>Roll once per turn. Spend the roll on planet visits. Each visit costs its star value. More stars mean harder questions.</li>
  <li>Call out A, B or C. The host clicks the answer or presses its letter within 20 seconds. A correct answer earns the planet and its stars.</li>
  <li>A miss uses the points. Spend any points left on another visit. You can revisit planets.</li>
  <li>Roll a 6 to try Santa’s Secret Planet or split the points. After ${rounds} rounds, celebrate everyone’s stars together.</li>
@@ -1716,10 +2401,12 @@ document.addEventListener('click', (e) => {
   switch (a) {
     case 'Teams':
     case 'Rounds':
+    case 'Difficulty':
       if (a === 'Teams') count = v
-      else rounds = v
+      else if (a === 'Rounds') rounds = v
+      else difficulty = b.dataset.value
       setup()
-      $(`[data-action="${a}"][data-value="${v}"]`).focus()
+      $(`[data-action="${a}"][aria-pressed="true"]`).focus()
       break
     case 'sound':
       sound = !sound
