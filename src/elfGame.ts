@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { createElf } from './elf'
-import { hidingPlaces, type HidingPlace } from './hidingPlaces'
+import { elfScale, hidingPlaces, type Difficulty, type HidingPlace } from './hidingPlaces'
 
+const hintDelaySeconds = 15
 const styles = ['ribbon', 'right', 'left'] as const
 
 function animateWrap(
@@ -57,8 +58,12 @@ export function elfGame(scene: T.Scene, planet: HTMLAnchorElement, redraw: () =>
   const target = document.querySelector<HTMLButtonElement>('#elf-target')!
   const elf = createElf()
   scene.add(elf.root)
-  const nextPlace = hidingPlaces()
-  const home: HidingPlace = { eyes: [0, 0.62, 1.81], size: 1.05, tilt: -0.08, hint: '' }
+  const level = document.querySelector<HTMLDialogElement>('#elf-level')!
+  const places = { easy: hidingPlaces('easy'), hard: hidingPlaces('hard') }
+  let difficulty: Difficulty = 'easy'
+  let hintTimer: number | undefined
+
+  const home: HidingPlace = { eyes: [0, 0.62, 1.81], size: 1.05, tilt: -0.08, hint: '', greenHat: false }
   let place = home
   let phase: 'search' | 'hint' | 'revealed' | 'found' = 'search'
 
@@ -66,7 +71,7 @@ export function elfGame(scene: T.Scene, planet: HTMLAnchorElement, redraw: () =>
     place = at
     elf.root.position.set(...at.eyes)
     elf.root.rotation.set(-0.1, Math.atan2(-at.eyes[0], 12 - at.eyes[2]), at.tilt, 'YXZ')
-    elf.root.scale.setScalar(at.size)
+    elf.setGreenHat(at.greenHat)
     phase = 'search'
     target.disabled = false
     target.classList.remove('marked')
@@ -80,6 +85,23 @@ export function elfGame(scene: T.Scene, planet: HTMLAnchorElement, redraw: () =>
     wipe = undefined
     wrap.hidden = true
     menu.inert = false
+  }
+
+  function enableAction(label: string) {
+    window.clearTimeout(hintTimer)
+    action.disabled = false
+    action.textContent = label
+  }
+
+  function waitForHint() {
+    const deadline = performance.now() + hintDelaySeconds * 1000
+    function tick() {
+      const remaining = deadline - performance.now()
+      if (remaining <= 0) return enableAction('Hint')
+      action.textContent = `Hint in ${Math.ceil(remaining / 1000)}s`
+      hintTimer = window.setTimeout(tick, Math.min(1000, remaining))
+    }
+    tick()
   }
 
   function hide() {
@@ -96,15 +118,17 @@ export function elfGame(scene: T.Scene, planet: HTMLAnchorElement, redraw: () =>
     cover.onfinish = () => {
       if (wipe !== cover) return
       round++
-      position(nextPlace())
+      position(places[difficulty]())
       action.hidden = false
       message.textContent = 'Find the elf!'
-      action.textContent = 'Hint'
+      action.disabled = difficulty === 'hard'
+      action.textContent = action.disabled ? `Hint in ${hintDelaySeconds}s` : 'Hint'
       const reveal = animate(true)
       wipe = reveal
       reveal.onfinish = () => {
         if (wipe !== reveal) return
         removeWrap()
+        if (difficulty === 'hard') waitForHint()
         controls.focus({ preventScroll: true })
       }
     }
@@ -112,11 +136,20 @@ export function elfGame(scene: T.Scene, planet: HTMLAnchorElement, redraw: () =>
 
   function finish() {
     removeWrap()
+    window.clearTimeout(hintTimer)
     position(home)
     start.focus({ preventScroll: true })
   }
 
-  start.onclick = hide
+  start.onclick = () => level.showModal()
+  document.querySelector<HTMLButtonElement>('#elf-back')!.onclick = () => level.close()
+  for (const mode of ['easy', 'hard'] as const) {
+    document.querySelector<HTMLButtonElement>(`#elf-${mode}`)!.onclick = () => {
+      difficulty = mode
+      level.close()
+      hide()
+    }
+  }
   end.onclick = finish
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && (wipe || place !== home)) finish()
@@ -142,7 +175,7 @@ export function elfGame(scene: T.Scene, planet: HTMLAnchorElement, redraw: () =>
     target.disabled = true
     message.textContent = 'You found me!'
     action.hidden = false
-    action.textContent = 'Hide again'
+    enableAction('Hide again')
     action.focus({ preventScroll: true })
   }
   position(home)
@@ -150,13 +183,16 @@ export function elfGame(scene: T.Scene, planet: HTMLAnchorElement, redraw: () =>
   const centre = new T.Vector3()
   const edge = new T.Vector3()
   return (camera: T.Camera, seconds: number) => {
-    elf.update(seconds, phase === 'found')
+    elf.update(seconds, phase === 'found', place !== home && difficulty === 'easy')
     const button = place === home ? start : target
     centre.copy(elf.root.position).project(camera)
     edge.copy(elf.root.position)
-    edge.y += place.size
+    edge.y += 1
     edge.project(camera)
-    const unit = ((edge.y - centre.y) * innerHeight) / 2
+    const pixelsPerUnit = ((edge.y - centre.y) * innerHeight) / 2
+    const scale = place === home ? place.size : elfScale(place.size, pixelsPerUnit)
+    elf.root.scale.setScalar(scale)
+    const unit = pixelsPerUnit * scale
     button.style.setProperty('--size', unit.toFixed(1) + 'px')
     button.style.left = (((1 + centre.x) * innerWidth) / 2).toFixed(1) + 'px'
     const y = ((1 - centre.y) * innerHeight) / 2

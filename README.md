@@ -78,11 +78,18 @@ Run `node --test tests/planet-grab.test.cjs` to check the game rules and questio
 
 ## Play The Naughty Elf
 
-Select the elf or the green label below the fireplace. Look for the elf together and select him when you find him.
+Select the elf or the green label below the fireplace. Choose a level.
+
+- **Easy — Little Helpers** gives you a full-sized elf in more visible positions. Hints are available immediately.
+- **Hard — Expert Elf Hunters** hides more of the elf. His size varies from 65% to 90%, and his hat can turn green.
+  Hints become available 15 seconds after the wrapping paper clears.
+
+On small screens, the game increases the elf’s size to keep his face visible.
+Look for the elf together and select him when you find him.
 Use **Hint** for a clue. Select **Show me** to mark his location.
 Select **Hide again** for another round. Select **End game** or press Escape to return to the room.
-Use Tab and Enter to play with a keyboard. There is no timer or score.
+Use Tab and Enter to play with a keyboard. There is no time limit or score.
 
-[Hiding places](src/hidingPlaces.ts) specify the position between the elf’s eyes, scale, tilt and clue.
-When changing the scenery or camera, check that the face is visible in all fourteen places in portrait and landscape.
+[Hiding places](src/hidingPlaces.ts) specify the eye positions for each level, the tilt and the clue.
+When changing the scenery or camera, check that the face is visible in all fourteen places on both levels in portrait and landscape.
 Run `node --test tests/*.test.*` with Node.js 24 to check both games.
