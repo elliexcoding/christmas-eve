@@ -21,7 +21,7 @@ import {
 const bulb = lit('#fff8bc')
 export function light(p: T.Group, at: Point, r = 0.036) {
   ball(p, bulb, r, at)
-  glow(p, [at[0], at[1], at[2] + r], r * 14, '#ff9d2d', 0.79)
+  return glow(p, [at[0], at[1], at[2] + r], r * 14, '#ff9d2d', 0.79)
 }
 export function candle(p: T.Group, x: number, y: number, z: number, h: number, r = 0.105) {
   const b = group(p, [x, y, z])

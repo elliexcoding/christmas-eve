@@ -135,6 +135,7 @@ function cane(p: T.Group, at: Point, angle: number) {
 export function tree(root: T.Group) {
   const p = group(root, [-3.94, 0, 0.19])
   const rnd = randomSource(25)
+  const halos: T.SpriteMaterial[] = []
   cylinder(p, '#4d291c', 0.16, 0.24, 1.67, [0, 0.84, 0])
   shadow(p, [0, 0.017, 0], 5.3, 4.1, 1)
   const ivory = new T.MeshStandardMaterial({ color: '#fff2d2', metalness: 0.2, roughness: 0.28 })
@@ -150,7 +151,10 @@ export function tree(root: T.Group) {
       const radius = r * (1 - dy / h) + 0.062
       const pt: Point = [Math.sin(a) * radius, y + dy, Math.cos(a) * radius]
       cord.push(pt)
-      if (j % (i < 3 ? 2 : 4) === 0 && Math.cos(a) > -0.55) light(p, pt, 0.033 + rnd() * 0.012)
+      if (j % (i < 3 ? 2 : 4) === 0 && Math.cos(a) > -0.55) {
+        const bulb = light(p, pt, 0.033 + rnd() * 0.012)
+        halos.push(bulb.material)
+      }
     }
     line(p, '#b47826', 0.011, cord)
     const n = Math.round(r * 5.7)
@@ -180,4 +184,12 @@ export function tree(root: T.Group) {
   gift(p, paper, ruby, [-0.21, 0, 1.95], 0.81, 0.66, 0.19)
   gift(p, '#c3262e', ivory, [0.55, 0.74, 1.33], 0.59, 0.39, 0.16)
   batch(p)
+
+  // Keep each bulb lit and vary only its surrounding glow.
+  return (t: number) => {
+    halos.forEach((halo, i) => {
+      const speed = 1.2 + (i % 5) * 0.17
+      halo.opacity = 0.74 + 0.18 * Math.sin(t * speed + i * 2.4)
+    })
+  }
 }

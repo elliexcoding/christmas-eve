@@ -14,6 +14,7 @@ import {
   randomSource,
   relief,
   shadow,
+  texture,
   type Point,
 } from './model'
 import { candles, greenery, stockings, wreath } from './festive'
@@ -143,21 +144,29 @@ function fire(root: T.Group) {
     const y = pos.getY(i)
     pos.setX(i, pos.getX(i) + y * y * 0.83 - 0.36 * Math.sin(y * 2 * pi))
   }
-  const red = lit('#ff5406'),
-    amber = lit('#ffac0d'),
-    yellow = lit('#fff58f')
+  // All three layers share a gradient from the hot base to the cooler tip.
+  const map = texture(1, 64, (c) => {
+    const gradient = c.createLinearGradient(0, 64, 0, 0)
+    gradient.addColorStop(0, '#fffce1')
+    gradient.addColorStop(0.4, '#ffdf68')
+    gradient.addColorStop(1, '#ff600e')
+    c.fillStyle = gradient
+    c.fillRect(0, 0, 1, 64)
+  })
+  const layers = ['#ffae5a', '#ffdc92', '#ffffff'].map((color) => new T.MeshBasicMaterial({ map, color }))
   const tongues = Array.from({ length: 13 }, (_, i) => {
     const x = (i - 6) * 0.133
     const b = group(p, [x, 0, rnd() * 0.2])
     const h = (1.21 - Math.abs(x) * 0.77) * (0.61 + rnd() * 0.5)
-    for (const [j, mat] of [red, amber, yellow].entries()) {
+    for (const [j, mat] of layers.entries()) {
       const m = mesh(b, flame, mat, [0, 0, j * 0.072])
       m.scale.set(0.159 - j * 0.039, 1 - j * 0.218, 0.117 - j * 0.026)
     }
     return { b, h, phase: rnd() * 7 }
   })
+  const amber = lit('#ffac0d')
   const sparks = Array.from({ length: 26 }, () => ball(p, amber, 1, [rnd() * 1.45 - 0.725, 0, 0.22]))
-  const lamp = place(p, new T.PointLight(0xff6a16, 6, 5.6), [0, 0.37, 0.63])
+  const lamp = place(p, new T.PointLight(0xff8b38, 8, 5.6), [0, 0.44, 0.87])
   const halo = glow(p, [0, 0.42, 0.56], 4.25, '#ff721d', 0.48)
   glow(p, [0, 0.23, 0.37], 2.3, '#ff920c', 0.4)
   return (t: number) => {
@@ -173,7 +182,7 @@ function fire(root: T.Group) {
       s.scale.set(0.76, 1.69, 1).multiplyScalar((0.009 + 0.003 * (i % 4)) * (1 - k * k))
     })
     const flicker = Math.sin(t * 7) * 0.08 + Math.sin(t * 12.17) * 0.045 + Math.sin(t * 3.7) * 0.1
-    lamp.intensity = 7.5 * (1 + flicker)
+    lamp.intensity = 8 * (1 + flicker * 0.65)
     halo.material.opacity = 0.45 + flicker * 0.27
   }
 }
