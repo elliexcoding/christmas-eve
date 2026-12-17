@@ -413,3 +413,25 @@ body::after {
     transform: translate(-50%, -72%);
   }
 }
+
+body:has(#skip-flight:not([hidden])) #menu-overlay {
+  opacity: 0;
+}
+#skip-flight {
+  position: fixed;
+  z-index: 2;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  min-height: 44px;
+  padding: 0.5em 1em;
+  color: #fff0ca;
+  background: #131331de;
+  border: 1px solid #e9bb76;
+  border-radius: 2em;
+  font: bold clamp(15px, 1.2vw, 22px) Georgia, serif;
+  cursor: pointer;
+}
+#skip-flight:focus-visible {
+  outline: 3px solid #ffdf89;
+  outline-offset: 4px;
+}

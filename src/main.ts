@@ -41,11 +41,12 @@ key.shadow.camera.updateProjectionMatrix()
 key.shadow.normalBias = 0.019
 key.shadow.bias = -0.00025
 key.shadow.radius = 4
-place(scene, new T.PointLight(0x87c4ff, 12, 7), [4.3, 3.1, -0.6])
+const motion = matchMedia('(prefers-reduced-motion: reduce)')
+const windowLight = place(scene, new T.PointLight(0x87c4ff, 12, 7), [4.3, 3.1, -0.6])
 const updates: Update[] = []
-const theme = christmasTheme(scene, canvas, () => {
+const theme = christmasTheme(scene, canvas, windowLight, motion, () => {
   renderer.shadowMap.needsUpdate = true
-  scheduleFrame()
+  if (motion.matches) scheduleFrame()
 })
 const builders: Record<string, (root: T.Group) => Update | void> = {
   room: (root) => room(root, theme.wall),
@@ -63,7 +64,6 @@ for (const [name, build] of Object.entries(builders)) {
 const gameLink = document.querySelector<HTMLAnchorElement>('#planet-grab')!
 const updateLauncher = planetLauncher(scene, gameLink)
 const camera = new T.PerspectiveCamera(34, 1, 0.1, 100)
-const motion = matchMedia('(prefers-reduced-motion: reduce)')
 const pointer = new T.Vector2()
 const offset = new T.Vector2()
 function resize() {
@@ -80,6 +80,7 @@ function resize() {
 function render(seconds: number, x: number, y: number) {
   camera.position.set(x * 0.32, 3.6 + y * 0.17, 12)
   camera.lookAt(0, 2.05, 0)
+  theme.fly(camera, seconds)
   camera.updateMatrixWorld()
   theme.update(camera, seconds)
   updateLauncher(camera, seconds)

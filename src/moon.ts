@@ -2,57 +2,59 @@ import * as T from 'three'
 import { ball, batch, cylinder, group, lit, mesh, pi, randomSource, texture } from './model'
 
 // Draw the distant view on a plane behind the lander, clear of the window and the elf.
-function moonscape() {
+function moonscape(terrain: boolean, random: () => number) {
   return texture(1200, 1200, (c) => {
-    const random = randomSource(1225)
     function oval(x: number, y: number, w: number, h: number, fill: string | CanvasGradient) {
       c.fillStyle = fill
       c.beginPath()
       c.ellipse(x, y, w, h, 0, 0, 2 * pi)
       c.fill()
     }
-    const sky = c.createLinearGradient(0, 100, 0, 710)
-    sky.addColorStop(0, '#03061a')
-    sky.addColorStop(0.72, '#101437')
-    sky.addColorStop(1, '#503781')
-    c.fillStyle = sky
-    c.fillRect(0, 0, 1200, 1200)
-    for (let i = 0; i < 690; i++) {
-      const x = random() * 1200, y = random() * 720, r = random() ** 4 * 2.7 + 0.6
-      oval(x, y, r, r, '#d7f4ff')
-      if (r > 3) {
-        oval(x, y, 10, 1, '#fff4bd')
-        oval(x, y, 1, 11, '#fff4bd')
+    if (!terrain) {
+      const sky = c.createLinearGradient(0, 100, 0, 710)
+      sky.addColorStop(0, '#03061a')
+      sky.addColorStop(0.72, '#101437')
+      sky.addColorStop(1, '#503781')
+      c.fillStyle = sky
+      c.fillRect(0, 0, 1200, 1200)
+      for (let i = 0; i < 690; i++) {
+        const x = random() * 1200, y = random() * 720, r = random() ** 4 * 2.7 + 0.6
+        oval(x, y, r, r, '#d7f4ff')
+        if (r > 3) {
+          oval(x, y, 10, 1, '#fff4bd')
+          oval(x, y, 1, 11, '#fff4bd')
+        }
       }
-    }
 
-    // Earthrise, with an atmospheric rim and a shadow on the night side.
-    c.save()
-    c.translate(760, 387)
-    c.shadowColor = '#53caff'
-    c.shadowBlur = 48
-    oval(0, 0, 119, 119, '#a2edff')
-    c.shadowBlur = 0
-    oval(0, 0, 114, 114, '#2184d6')
-    c.clip()
-    c.fillStyle = '#62d3a8'
-    for (const path of [
-      'M-115 -72L-54 -105 -18 -72 -26 -56 -2 -49 -29 -37 -33 -17 -62 -20 -76 8 -91 -6Z',
-      'M-71 2L-37 -4 -12 14 9 23 -13 55 -24 58 -40 106 -52 72 -49 46 -70 25Z',
-      'M29 -94L37 -64 18 -45 49 -50 54 -27 88 -25 101 1 119 -12 114 -86Z',
-      'M41 -32L75 -12 109 23 91 45 72 81 58 75 54 31 28 24 21 4Z',
-    ]) c.fill(new Path2D(path))
-    c.strokeStyle = '#ecffffca'
-    c.lineCap = 'round'
-    c.lineWidth = 8
-    c.stroke(new Path2D('M-115 -22 Q-94 -40 -56 -33 T4 -44 M11 -73 Q54 -64 88 -82 M-18 15 Q23 27 61 7 M-98 58 Q-51 27 -16 50 M-61 100 Q-28 80 21 97'))
-    const shade = c.createRadialGradient(-63, -46, 28, -54, -42, 177)
-    shade.addColorStop(0, '#ccffff22')
-    shade.addColorStop(0.57, '#1d498926')
-    shade.addColorStop(0.79, '#08174dd9')
-    shade.addColorStop(1, '#050929')
-    oval(0, 0, 115, 115, shade)
-    c.restore()
+      // Earthrise, with an atmospheric rim and a shadow on the night side.
+      c.save()
+      c.translate(760, 387)
+      c.shadowColor = '#53caff'
+      c.shadowBlur = 48
+      oval(0, 0, 119, 119, '#a2edff')
+      c.shadowBlur = 0
+      oval(0, 0, 114, 114, '#2184d6')
+      c.clip()
+      c.fillStyle = '#62d3a8'
+      for (const path of [
+        'M-115 -72L-54 -105 -18 -72 -26 -56 -2 -49 -29 -37 -33 -17 -62 -20 -76 8 -91 -6Z',
+        'M-71 2L-37 -4 -12 14 9 23 -13 55 -24 58 -40 106 -52 72 -49 46 -70 25Z',
+        'M29 -94L37 -64 18 -45 49 -50 54 -27 88 -25 101 1 119 -12 114 -86Z',
+        'M41 -32L75 -12 109 23 91 45 72 81 58 75 54 31 28 24 21 4Z',
+      ]) c.fill(new Path2D(path))
+      c.strokeStyle = '#ecffffca'
+      c.lineCap = 'round'
+      c.lineWidth = 8
+      c.stroke(new Path2D('M-115 -22 Q-94 -40 -56 -33 T4 -44 M11 -73 Q54 -64 88 -82 M-18 15 Q23 27 61 7 M-98 58 Q-51 27 -16 50 M-61 100 Q-28 80 21 97'))
+      const shade = c.createRadialGradient(-63, -46, 28, -54, -42, 177)
+      shade.addColorStop(0, '#ccffff22')
+      shade.addColorStop(0.57, '#1d498926')
+      shade.addColorStop(0.79, '#08174dd9')
+      shade.addColorStop(1, '#050929')
+      oval(0, 0, 115, 115, shade)
+      c.restore()
+      return
+    }
 
     for (let layer = 0; layer < 2; layer++) {
       let y = 674
@@ -86,11 +88,15 @@ function moonscape() {
 }
 
 export function moon(root: T.Group) {
-  const map = moonscape()
-  mesh(root, new T.PlaneGeometry(7.2, 7.2), new T.MeshBasicMaterial({ map }), [5.4, 3.24, -4.5])
+  const random = randomSource(1225)
+  const surface = group(root)
+  const plane = new T.PlaneGeometry(7.2, 7.2)
+  mesh(root, plane, new T.MeshBasicMaterial({ map: moonscape(false, random) }), [5.4, 3.24, -4.5])
+  const dust = new T.MeshBasicMaterial({ map: moonscape(true, random), alphaTest: 0.5 })
+  mesh(surface, plane, dust, [5.4, 3.24, -4.49])
 
   // A toy rocket on the near ridge.
-  const rocket = group(root, [5.55, 2.11, -2.62])
+  const rocket = group(surface, [5.55, 2.11, -2.62])
   rocket.rotation.y = -0.36
   const red = lit('#ed3346'), ivory = lit('#fff3d8'), dark = lit('#383461')
   ball(rocket, dark, 0.39, [0.075, 0, 0], [1.25, 0.08, 0.54])
@@ -111,4 +117,5 @@ export function moon(root: T.Group) {
     ball(rocket, mat, i ? 0.074 : 0.103, [0, 0.595, 0.193 + i * 0.015], [1, 1, 0.25])
   ball(rocket, ivory, 0.021, [-0.026, 0.621, 0.23])
   batch(rocket)
+  return surface
 }

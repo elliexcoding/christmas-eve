@@ -22,7 +22,9 @@ Run `npm run preview` to serve that build locally.
 ## Switch the room theme
 
 Select the framed planet above the snowboard to visit **Christmas in space**.
-Select the framed tree to return to the snowy cottage.
+The room lifts off and lands on the Moon in about six seconds.
+Select **Skip flight** or press Escape to land immediately.
+Reduced motion skips the flight. Select the framed tree to return to the snowy cottage immediately.
 The picture shows the other theme. The menu supports Tab and Enter.
 The browser remembers your choice in this tab if session storage is available.
 
@@ -35,6 +37,7 @@ Add models to that group and optionally return an update function that receives 
 - [room.ts](src/room.ts) builds the walls, floor, ceiling and window frame.
 - [theme.ts](src/theme.ts) switches the window view, wallpaper and tree decorations.
 - [landscape.ts](src/landscape.ts) builds the winter view and animates the snow.
+- [flight.ts](src/flight.ts) animates the camera, window light and stars using the timings in [flightPose.ts](src/flightPose.ts).
 - [moon.ts](src/moon.ts) draws the lunar landscape and builds the rocket.
 - [hearth.ts](src/hearth.ts) builds the fireplace and animates the flames, sparks and lighting.
 - [tree.ts](src/tree.ts) builds the tree and presents.
