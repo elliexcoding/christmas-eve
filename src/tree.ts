@@ -132,8 +132,12 @@ function cane(p: T.Group, at: Point, angle: number) {
     band.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v)
   }
 }
-export function tree(root: T.Group) {
+export function tree(root: T.Group, space: T.Group) {
   const p = group(root, [-3.94, 0, 0.19])
+  const planets = group(space, p.position.toArray())
+  const colours = ['#67e9ff', '#ec9dff', '#8f98ff', '#64ffcb'].map(
+    (color) => new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.3 }),
+  )
   const rnd = randomSource(25)
   const halos: T.SpriteMaterial[] = []
   cylinder(p, '#4d291c', 0.16, 0.24, 1.67, [0, 0.84, 0])
@@ -169,6 +173,13 @@ export function tree(root: T.Group) {
       }
       const size = 0.095 + rnd() * 0.06
       ball(p, [ruby, gold, ivory, ruby, gold][(j + i * 2) % 5], size, at)
+      if ((j + i) % 2 === 0) {
+        const planet = group(planets, at)
+        planet.rotation.z = i % 2 ? 0.38 : -0.39
+        ball(planet, colours[(i + Math.floor(j / 2)) % colours.length], size * 1.06, [0, 0, 0])
+        mesh(planet, new T.TorusGeometry(size * 1.56, 0.015, 8, 36), lit('#ffdd87'), [0, 0, 0])
+          .rotation.x = 1.23
+      }
       cylinder(p, brass, 0.034, 0.04, 0.05, [at[0], at[1] + size, at[2]], 10)
     }
   }
@@ -184,6 +195,7 @@ export function tree(root: T.Group) {
   gift(p, paper, ruby, [-0.21, 0, 1.95], 0.81, 0.66, 0.19)
   gift(p, '#c3262e', ivory, [0.55, 0.74, 1.33], 0.59, 0.39, 0.16)
   batch(p)
+  batch(planets)
 
   // Keep each bulb lit and vary only its surrounding glow.
   return (t: number) => {

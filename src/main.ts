@@ -3,7 +3,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { place, group, type Update } from './model'
 import { furniture } from './furniture'
 import { room } from './room'
-import { landscape } from './landscape'
+import { christmasTheme } from './theme'
 import { hearth } from './hearth'
 import { tree } from './tree'
 import { decorations } from './decorations'
@@ -43,11 +43,14 @@ key.shadow.bias = -0.00025
 key.shadow.radius = 4
 place(scene, new T.PointLight(0x87c4ff, 12, 7), [4.3, 3.1, -0.6])
 const updates: Update[] = []
+const theme = christmasTheme(scene, canvas, () => {
+  renderer.shadowMap.needsUpdate = true
+  scheduleFrame()
+})
 const builders: Record<string, (root: T.Group) => Update | void> = {
-  room,
-  landscape,
+  room: (root) => room(root, theme.wall),
   hearth,
-  tree,
+  tree: (root) => tree(root, theme.space),
   furniture,
   decorations,
 }
@@ -78,6 +81,7 @@ function render(seconds: number, x: number, y: number) {
   camera.position.set(x * 0.32, 3.6 + y * 0.17, 12)
   camera.lookAt(0, 2.05, 0)
   camera.updateMatrixWorld()
+  theme.update(camera, seconds)
   updateLauncher(camera, seconds)
   updateElf(camera, seconds)
   for (const update of updates) update(seconds)

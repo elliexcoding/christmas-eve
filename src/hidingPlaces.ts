@@ -21,7 +21,7 @@ export const places: readonly HidingPlace[] = [
   { eyes: [-0.09, 4.05, -0.57], size: 0.8, tilt: -0.19, hint: 'I’m near a big red bow.' },
   { eyes: [1.65, 1.23, 0.41], size: 0.78, tilt: 0.41, hint: 'I’m on guard with a soldier.' },
   { eyes: [-3.89, 1.15, 1.49], size: 0.73, tilt: 0.28, hint: 'Look for a golden ribbon.' },
-  { eyes: [3.91, 3.14, -1.63], size: 0.77, tilt: 2.96, hint: 'It’s snowing out here!' },
+  { eyes: [3.91, 3.14, -1.63], size: 0.77, tilt: 2.96, hint: 'Can you see me through the glass?' },
   { eyes: [-1.55, 2.41, 0.4], size: 0.74, tilt: 0.46, hint: 'Has Santa filled the stockings?' },
 ]
 

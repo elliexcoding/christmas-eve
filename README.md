@@ -19,6 +19,13 @@ The system setting for reduced motion stops the animation and camera movement.
 Run `npm run build` to check the types and build the site in `dist/`.
 Run `npm run preview` to serve that build locally.
 
+## Switch the room theme
+
+Select the framed planet above the snowboard to visit **Christmas in space**.
+Select the framed tree to return to the snowy cottage.
+The picture shows the other theme. The menu supports Tab and Enter.
+The browser remembers your choice in this tab if session storage is available.
+
 ## Extend the scene
 
 Register a new function in `builders` in [src/main.ts](src/main.ts).
@@ -26,7 +33,9 @@ Each function receives its own named Three.js group.
 Add models to that group and optionally return an update function that receives time in seconds.
 
 - [room.ts](src/room.ts) builds the walls, floor, ceiling and window frame.
-- [landscape.ts](src/landscape.ts) builds the outdoor view and animates the snow.
+- [theme.ts](src/theme.ts) switches the window view, wallpaper and tree decorations.
+- [landscape.ts](src/landscape.ts) builds the winter view and animates the snow.
+- [moon.ts](src/moon.ts) draws the lunar landscape and builds the rocket.
 - [hearth.ts](src/hearth.ts) builds the fireplace and animates the flames, sparks and lighting.
 - [tree.ts](src/tree.ts) builds the tree and presents.
 - [decorations.ts](src/decorations.ts) adds the toys, open storybook and snowboard.

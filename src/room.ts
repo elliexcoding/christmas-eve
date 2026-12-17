@@ -15,7 +15,7 @@ import {
   texture,
 } from './model'
 
-function wallpaper() {
+export function wallpaper() {
   const map = texture(256, 384, (c) => {
     c.fillStyle = '#175049'
     c.fillRect(0, 0, 256, 384)
@@ -187,8 +187,7 @@ function ceiling(root: T.Group) {
     line(root, '#39291c', 0.016, cord)
   }
 }
-export function room(root: T.Group) {
-  const wall = wallpaper()
+export function room(root: T.Group, wall: T.Material) {
   for (const [x, w, y, h] of [
     [-5.205, 15.59, 6, 12],
     [9.555, 6.89, 6, 12],
