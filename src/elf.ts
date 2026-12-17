@@ -8,7 +8,7 @@ const cream = new T.MeshStandardMaterial({ color: '#fff6d8', emissive: '#8d7855'
 const hair = '#7b2d15'
 const ink = '#321324'
 
-function cap(parent: T.Group) {
+function cap(parent: T.Group, clothColour: T.MeshStandardMaterial) {
   // Each ring follows the bend of the hat, from its fur trim to the bell.
   const rings = [
     // centre x, centre y, radius, tilt
@@ -30,14 +30,14 @@ function cap(parent: T.Group) {
     vertices.setXY(i, x + dx * Math.cos(tilt), y - dx * Math.sin(tilt))
   }
   cloth.computeVertexNormals()
-  mesh(parent, cloth, red, [0, 0, 0])
+  mesh(parent, cloth, clothColour, [0, 0, 0])
   ball(parent, cream, 0.221, [0, 0.128, 0], [1, 0.235, 1])
   ball(parent, gold, 0.046, [0.261, 0.201, 0])
   cylinder(parent, gold, 0.047, 0.047, 0.011, [0.261, 0.198, 0])
   ball(parent, lit('#fff5ae'), 0.01, [0.247, 0.218, 0.04])
 }
 
-function face(parent: T.Group) {
+function face(parent: T.Group, clothColour: T.MeshStandardMaterial) {
   ball(parent, hair, 0.2, [0, 0.026, -0.025], [1, 0.96, 0.93])
   ball(parent, skin, 0.195, [0, 0.012, 0], [1, 0.9, 0.91])
   for (const side of [-1, 1]) {
@@ -62,7 +62,7 @@ function face(parent: T.Group) {
     [0.028, -0.07, 0.156],
     [0.057, -0.045, 0.16],
   ])
-  cap(parent)
+  cap(parent, clothColour)
 }
 
 function outfit(parent: T.Group) {
@@ -99,7 +99,8 @@ function arm(parent: T.Group, side: number) {
 export function createElf() {
   const root = new T.Group()
   const figure = group(root, [0, 0, -0.164])
-  face(figure)
+  const hat = red.clone()
+  face(figure, hat)
   outfit(figure)
   arm(figure, -1)
   batch(figure)
@@ -114,10 +115,16 @@ export function createElf() {
   root.traverse((part) => {
     part.castShadow = part.receiveShadow = false
   })
-  function update(seconds: number, found: boolean) {
+  function setGreenHat(enabled: boolean) {
+    hat.copy(enabled ? green : red)
+  }
+  function update(seconds: number, found: boolean, easy: boolean) {
     const blink = Math.abs((seconds % 4.1) - 3.7)
     eyes.scale.y = Math.max(0.09, Math.min(1, blink / 0.09))
-    wavingArm.rotation.z = found ? 2.04 + 0.36 * Math.sin(seconds * 10) : 0.56
+    const wave = Math.abs((seconds % 6) - 5)
+    const lift = easy ? 1 - T.MathUtils.smoothstep(wave, 0.5, 0.8) : 0
+    const raised = 2.04 + 0.36 * Math.sin(seconds * 10)
+    wavingArm.rotation.z = found ? raised : T.MathUtils.lerp(0.56, raised, lift)
   }
-  return { root, update }
+  return { root, update, setGreenHat }
 }
