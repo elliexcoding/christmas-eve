@@ -45,6 +45,7 @@ export function planetLauncher(scene: T.Scene, link: HTMLAnchorElement) {
   const frame = wreath(scene)
   frame.name = 'planet-grab'
   batch(frame)
+  const display = group(frame)
   const sky = texture(512, 512, (c) => {
     const night = c.createLinearGradient(0, 0, 0, 512)
     night.addColorStop(0, '#101344')
@@ -71,17 +72,19 @@ export function planetLauncher(scene: T.Scene, link: HTMLAnchorElement) {
       c.fill()
     }
   })
-  mesh(frame, new T.CircleGeometry(0.67, 64), new T.MeshBasicMaterial({ map: sky }), [0, 0, 0.329])
-  mesh(frame, new T.TorusGeometry(0.67, 0.043, 12, 64), gold, [0, 0, 0.342])
-  mesh(frame, new T.TorusGeometry(0.617, 0.009, 8, 64), lit('#ffdd85'), [0, 0, 0.35])
-  const halo = glow(frame, [0, 0, 0.38], 2.2, '#ffb647', 0.26)
-  const globe = planet(frame)
+  mesh(display, new T.CircleGeometry(0.67, 64), new T.MeshBasicMaterial({ map: sky }), [0, 0, 0.329])
+  mesh(display, new T.TorusGeometry(0.67, 0.043, 12, 64), gold, [0, 0, 0.342])
+  mesh(display, new T.TorusGeometry(0.617, 0.009, 8, 64), lit('#ffdd85'), [0, 0, 0.35])
+  const halo = glow(display, [0, 0, 0.38], 2.2, '#ffb647', 0.26)
+  const globe = planet(display)
 
   // Project the wreath into the full-screen overlay so the native link follows the camera.
   const centre = new T.Vector3(),
     edge = new T.Vector3()
   link.classList.add('mounted')
   return (camera: T.Camera, seconds: number) => {
+    display.visible = !link.hidden
+    if (link.hidden) return
     frame.localToWorld(centre.set(0, 0, 0.32)).project(camera)
     frame.localToWorld(edge.set(1, 0, 0.32)).project(camera)
     const unit = ((edge.x - centre.x) * innerWidth) / 2

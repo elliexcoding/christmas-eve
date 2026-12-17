@@ -56,3 +56,14 @@ The link stays available when WebGL 2 is unavailable.
 The rest of the scene accepts pointer movement through the menu overlay.
 
 Run `node --test tests/planet-grab.test.cjs` to check the game rules and questions.
+
+## Play The Naughty Elf
+
+Select the elf or the green label below the fireplace. Look for the elf together and select him when you find him.
+Use **Hint** for a clue. Select **Show me** to mark his location.
+Select **Hide again** for another round. Select **End game** or press Escape to return to the room.
+Use Tab and Enter to play with a keyboard. There is no timer or score.
+
+[Hiding places](src/hidingPlaces.ts) specify the position between the elf’s eyes, scale, tilt and clue.
+When changing the scenery or camera, check that the face is visible in all twelve places in portrait and landscape.
+Run `node --test tests/*.test.*` with Node.js 24 to check both games.

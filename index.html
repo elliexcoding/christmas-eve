@@ -18,7 +18,22 @@
       <a id="planet-grab" href="./planet-grab.html" aria-label="Play Santa’s Planet Grab">
         <span>Santa’s Planet Grab</span>
       </a>
+      <button id="elf-start" type="button" aria-label="Play The Naughty Elf" hidden>
+        <span>The Naughty Elf</span>
+      </button>
+      <section id="elf-controls" aria-label="The Naughty Elf" tabindex="-1" hidden>
+        <strong id="elf-message" role="status"></strong>
+        <button type="button" id="elf-action">Hint</button>
+        <button type="button" id="elf-end">End game</button>
+      </section>
+      <button id="elf-target" type="button" aria-label="Found the elf" hidden></button>
     </nav>
+    <div id="gift-wrap" hidden aria-hidden="true">
+      <div class="paper"></div>
+      <div class="paper"></div>
+      <div class="ribbon"></div>
+      <div class="bow"></div>
+    </div>
     <noscript>Enable JavaScript to see the Christmas scene.</noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>

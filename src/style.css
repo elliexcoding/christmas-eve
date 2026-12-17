@@ -31,7 +31,7 @@ body::after {
   padding: 1rem;
 }
 
-/* Only the link intercepts pointer events over the room. */
+/* Allow pointer movement through the menu to the room. */
 #menu-overlay {
   position: fixed;
   inset: 0;
@@ -86,7 +86,8 @@ body::after {
   aspect-ratio: 1;
   border-radius: 50%;
 }
-#planet-grab span {
+#planet-grab span,
+#elf-start span {
   display: flex;
   align-items: center;
   white-space: nowrap;
@@ -108,15 +109,150 @@ body::after {
   top: 90%;
   transform: translate(-50%, -50%);
 }
-#planet-grab span::before {
+#planet-grab span::before,
+#elf-start span::before {
   content: '';
   border: 0.38em solid transparent;
   border-right: none;
   border-left: 0.59em solid #ffda7b;
 }
-#planet-grab:is(:hover, :focus-visible) span {
+#planet-grab:is(:hover, :focus-visible) span,
+#elf-start:is(:hover, :focus-visible) span {
   filter: brightness(1.22) drop-shadow(0 0 0.5em #ffbd55aa);
 }
-#planet-grab:active span {
+#planet-grab:active span,
+#elf-start:active span {
   translate: 0 0.1em;
+}
+
+#elf-start,
+#elf-target {
+  position: absolute;
+  transform: translate(-50%, -42%);
+  width: max(44px, var(--size) * 0.76);
+  height: max(44px, var(--size) * 1.06);
+  border-radius: 50%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #ffedbd;
+}
+#elf-start span {
+  position: absolute;
+  top: min(87%, calc(42% + 50dvh - 38px - var(--offset)));
+  left: 50%;
+  transform: translateX(-50%);
+  font: bold clamp(15px, calc(var(--size) * 0.16), 48px) Georgia, serif;
+  background: linear-gradient(#167355, #064632);
+  text-shadow: 0 0.08em 0.12em #123327;
+  box-shadow:
+    inset 0 0 0 0.08em #073725,
+    inset 0 0 0 0.12em #edbb67,
+    0 0.13em 0 #452712,
+    0 0.22em 0.45em #18080888;
+}
+#menu-overlay #elf-target {
+  cursor: inherit;
+  touch-action: manipulation;
+}
+#elf-target.marked {
+  outline: 3px solid #ffdf89;
+  outline-offset: 4px;
+  box-shadow: 0 0 16px 5px #ffb833b0, inset 0 0 10px #ffb833a6;
+}
+#elf-controls:not([hidden]) {
+  position: absolute;
+  bottom: max(env(safe-area-inset-bottom), 2.5vh);
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.3em;
+  color: #fff1ce;
+  background: #143d31f5;
+  border: 2px solid #edbb67;
+  border-radius: 0.7em;
+  box-shadow: 0 0.24em 0.65em #18080888;
+  font-size: clamp(16px, 1.5vw, 30px);
+  text-align: center;
+}
+#elf-controls strong {
+  padding-inline: 0.6em;
+}
+#elf-controls button {
+  border: 1px solid #ffcf76;
+  border-radius: 0.45em;
+  min-height: 44px;
+  padding: 0.5em 0.8em;
+  background: #ffdd91;
+  color: #412415;
+  font: bold 0.95em Georgia, serif;
+  white-space: nowrap;
+}
+#elf-controls #elf-end {
+  background: #7a1528;
+  color: #fff1ce;
+}
+#elf-controls button:hover {
+  filter: brightness(1.12);
+}
+@media (max-width: 540px) and (orientation: portrait) {
+  #elf-controls:not([hidden]) {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: min(85vw, 20em);
+    padding-block: 0.65em;
+  }
+  #elf-controls strong {
+    width: 100%;
+  }
+}
+
+@media (max-height: 460px) and (orientation: landscape) {
+  #elf-controls:not([hidden]) {
+    top: 2vh;
+    bottom: auto;
+    font-size: 15px;
+  }
+}
+
+#gift-wrap {
+  --paper: #af122e;
+  --gold: #914009, #ffe595 4%, #cc7b1a 8%, #ffcf5c 21%, #fff0aa 39%, #f0a322 82%, #b56011 92%, #ffe595 96%, #914009;
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  cursor: wait;
+}
+#gift-wrap[data-style="left"] {
+  --paper: #075343;
+}
+#gift-wrap[data-style="ribbon"] {
+  --paper: #17366c;
+}
+#gift-wrap > div {
+  position: absolute;
+  inset: 0;
+}
+#gift-wrap .paper {
+  background:
+    linear-gradient(to right, var(--gold)) center / 8vmin 100% no-repeat,
+    radial-gradient(ellipse, transparent 25%, #20032166),
+    url('./wrapping-paper.svg') center / clamp(100px, 16vmin, 200px),
+    var(--paper);
+}
+/* Overlap the two sheets slightly so no gap appears on odd-width screens. */
+#gift-wrap .paper:first-child {
+  clip-path: inset(0 calc(50% - 1px) 0 0);
+}
+#gift-wrap .paper:nth-child(2) {
+  clip-path: inset(0 0 0 calc(50% - 1px));
+}
+#gift-wrap .ribbon {
+  background: linear-gradient(to bottom, var(--gold)) center / 100% 8vmin no-repeat;
+  filter: drop-shadow(0 4px 5px #47001191);
+}
+#gift-wrap .bow {
+  background: url('./gold-bow.svg') center / 43vmin auto no-repeat;
+  filter: drop-shadow(0 6px 6px #5b200688);
 }

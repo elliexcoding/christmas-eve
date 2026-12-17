@@ -6,6 +6,8 @@ import { room } from './room'
 import { landscape } from './landscape'
 import { hearth } from './hearth'
 import { tree } from './tree'
+import { decorations } from './decorations'
+import { elfGame } from './elfGame'
 import { planetLauncher } from './planetLauncher'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!
@@ -47,6 +49,7 @@ const builders: Record<string, (root: T.Group) => Update | void> = {
   hearth,
   tree,
   furniture,
+  decorations,
 }
 for (const [name, build] of Object.entries(builders)) {
   const root = group(scene)
@@ -76,6 +79,7 @@ function render(seconds: number, x: number, y: number) {
   camera.lookAt(0, 2.4, 0)
   camera.updateMatrixWorld()
   updateLauncher(camera, seconds)
+  updateElf(camera, seconds)
   for (const update of updates) update(seconds)
   renderer.render(scene, camera)
 }
@@ -110,6 +114,7 @@ window.addEventListener('resize', () => {
 })
 document.addEventListener('visibilitychange', scheduleFrame)
 motion.addEventListener('change', scheduleFrame)
+const updateElf = elfGame(scene, gameLink, scheduleFrame)
 for (const event of ['pointerenter', 'pointerleave', 'focus', 'blur']) {
   gameLink.addEventListener(event, () => {
     if (motion.matches) scheduleFrame()
