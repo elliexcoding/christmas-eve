@@ -16,7 +16,7 @@ import {
   shadow,
   type Point,
 } from './model'
-import { candles, greenery, stockings, wreath } from './festive'
+import { candles, greenery, stockings } from './festive'
 
 function masonry(root: T.Group) {
   const rand = randomSource(57)
@@ -181,7 +181,6 @@ export function hearth(root: T.Group) {
   const fixed = group(root)
   masonry(fixed)
   logs(fixed)
-  wreath(fixed)
   stockings(fixed)
   greenery(
     fixed,
