@@ -29,6 +29,7 @@ Add models to that group and optionally return an update function that receives 
 - [landscape.ts](src/landscape.ts) builds the outdoor view and animates the snow.
 - [hearth.ts](src/hearth.ts) builds the fireplace and animates the flames, sparks and lighting.
 - [tree.ts](src/tree.ts) builds the tree and presents.
+- [decorations.ts](src/decorations.ts) adds the toys, open storybook and snowboard.
 - [furniture.ts](src/furniture.ts) builds the armchair and table.
 - [festive.ts](src/festive.ts) and [model.ts](src/model.ts) provide reusable decorations, shapes and materials.
 
@@ -65,5 +66,5 @@ Select **Hide again** for another round. Select **End game** or press Escape to 
 Use Tab and Enter to play with a keyboard. There is no timer or score.
 
 [Hiding places](src/hidingPlaces.ts) specify the position between the elf’s eyes, scale, tilt and clue.
-When changing the scenery or camera, check that the face is visible in all twelve places in portrait and landscape.
+When changing the scenery or camera, check that the face is visible in all fourteen places in portrait and landscape.
 Run `node --test tests/*.test.*` with Node.js 24 to check both games.

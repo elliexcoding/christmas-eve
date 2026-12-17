@@ -8,7 +8,9 @@ export interface HidingPlace {
 }
 
 // Positions refer to the eyes so that even a partly hidden elf can be selected.
-const places: HidingPlace[] = [
+export const places: readonly HidingPlace[] = [
+  { eyes: [1.79, 0.88, 2.99], size: 0.81, tilt: -0.23, hint: 'Fancy a pony ride?' },
+  { eyes: [-1.65, 0.34, 3.32], size: 0.77, tilt: 0.24, hint: 'Once upon a time…' },
   { eyes: [-1.63, 0.73, 1.72], size: 0.92, tilt: 0.14, hint: 'All aboard!' },
   { eyes: [3.12, 1.47, 1.53], size: 0.91, tilt: -0.16, hint: 'I can smell hot chocolate.' },
   { eyes: [-2.45, 1.23, 0.76], size: 0.9, tilt: -0.28, hint: 'I love unwrapping presents.' },

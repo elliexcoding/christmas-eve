@@ -69,14 +69,14 @@ function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(3500000 / (w * h))))
   renderer.setSize(w, h, false)
   camera.aspect = aspect
-  // Fit the width in portrait and preserve space above the wreath on wide screens.
+  // Fit the room width in portrait. Keep the wreath and the open book in view on wide screens.
   const width = T.MathUtils.mapLinear(T.MathUtils.clamp(aspect, 0.55, 1.5), 0.55, 1.5, 10.58, 12.05)
-  camera.fov = T.MathUtils.radToDeg(2 * Math.atan(Math.max(0.284, width / (2 * 12 * aspect))))
+  camera.fov = T.MathUtils.radToDeg(2 * Math.atan(Math.max(0.338, width / (2 * 12 * aspect))))
   camera.updateProjectionMatrix()
 }
 function render(seconds: number, x: number, y: number) {
   camera.position.set(x * 0.32, 3.6 + y * 0.17, 12)
-  camera.lookAt(0, 2.4, 0)
+  camera.lookAt(0, 2.05, 0)
   camera.updateMatrixWorld()
   updateLauncher(camera, seconds)
   updateElf(camera, seconds)

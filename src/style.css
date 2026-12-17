@@ -195,7 +195,7 @@ body::after {
 #elf-controls button:hover {
   filter: brightness(1.12);
 }
-@media (max-width: 540px) and (orientation: portrait) {
+@media (max-width: 540px) and (max-aspect-ratio: 4/5) {
   #elf-controls:not([hidden]) {
     flex-wrap: wrap;
     justify-content: center;
@@ -207,11 +207,11 @@ body::after {
   }
 }
 
-@media (max-height: 460px) and (orientation: landscape) {
+@media (orientation: landscape), (min-aspect-ratio: 4/5) and (max-height: 540px) {
   #elf-controls:not([hidden]) {
     top: 2vh;
     bottom: auto;
-    font-size: 15px;
+    font-size: clamp(14px, 1.5vw, 30px);
   }
 }
 

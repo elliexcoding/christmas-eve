@@ -1,5 +1,8 @@
 import * as T from 'three'
 import { ball, batch, box, cylinder, gold, group, line, lit, pi, relief, ruby, shadow } from './model'
+import { rockingHorse } from './rockingHorse'
+import { storybook } from './storybook'
+import { snowboard } from './snowboard'
 
 const cream = '#fff0ce'
 const pine = '#17705a'
@@ -151,5 +154,8 @@ export function decorations(root: T.Group) {
   gingerbread(root)
   nutcracker(root)
   train(root)
+  rockingHorse(root)
+  storybook(root)
+  snowboard(root)
   batch(root)
 }
