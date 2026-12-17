@@ -141,14 +141,17 @@ body:not([data-phase='setup']) .hill {
 }
 nav {
   position: absolute;
-  right: clamp(12px, 2.4vw, 44px);
+  inset-inline: clamp(12px, 2.4vw, 44px);
+  justify-content: flex-end;
+  pointer-events: none;
   top: clamp(12px, 2.4vw, 36px);
   display: flex;
   gap: 12px;
   z-index: 2;
 }
 nav button {
-  width: clamp(40px, 3.6vw, 60px);
+  pointer-events: auto;
+  height: clamp(40px, 3.6vw, 60px);
   aspect-ratio: 1;
   border: 2px solid #a9b6ff66;
   color: #fff;
@@ -166,6 +169,21 @@ nav .icon {
   width: 52%;
   height: 52%;
 }
+nav .menu {
+  margin-right: auto;
+  aspect-ratio: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0 0.85em;
+  border-radius: 100px;
+  font-size: clamp(15px, 1.35vw, 22px);
+}
+nav .menu .icon {
+  width: 1.25em;
+  height: 1.25em;
+}
+[data-phase='setup'] nav .offline,
 [data-phase='setup'] nav [data-action='help'] {
   display: none;
 }
@@ -1379,6 +1397,7 @@ const icons = {
   full: '<path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>',
   help: '<circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 5 2q-2 1-2 3m0 3v.2"/>',
   play: '<path d="M5 4Q5 2 7 3L21 11Q23 12 21 13L7 21Q5 22 5 20Z" fill="currentColor"/>',
+  arrow: '<path d="M20 12H4m7-7-7 7 7 7"/>',
   back: '<path d="M6 5v5h5M6 10a8 8 0 1 1 0 6"/>',
   close: '<path d="m5 5 14 14M5 19 19 5"/>',
   star: '<path fill="#ffcf39" stroke="#f99521" stroke-width="1.4" d="M12 1L15.4 8L23 9L17.5 14.5L19 22L12 18.4L5 22L6.5 14.5L1 9L8.6 8Z"/>',
@@ -1462,8 +1481,10 @@ function chime(...notes) {
     sound = false
   }
 }
+const offline = location.protocol === 'file:'
 function controls() {
   $('nav').innerHTML =
+    button('menu', icon('arrow') + (offline ? 'Game setup' : 'Main menu'), offline ? 'menu offline' : 'menu') +
     tool('help', 'How to play', 'help') +
     tool('sound', sound ? 'Mute sound' : 'Enable sound', sound ? 'sound' : 'mute') +
     (document.fullscreenEnabled
@@ -1650,7 +1671,8 @@ function show(kind) {
   }
   const help = kind === 'help',
     skip = kind === 'skip',
-    reset = kind === 'reset'
+    menu = kind === 'menu',
+    reset = kind === 'reset' || menu
   const title = help ? 'How to play' : skip ? 'End this turn?' : reset ? 'Leave this game?' : 'Game paused'
   const body = help
     ? `<ol>
@@ -1665,9 +1687,10 @@ function show(kind) {
       : reset
         ? 'This will clear the current scores.'
         : 'The countdown has stopped.'
+  const leave = menu ? button('room', 'Return to menu', 'secondary') : button('setup', 'Leave game', 'secondary')
   modal.innerHTML = `<h2 id="title">${title}</h2>${help ? body : '<p>' + body + '</p>'}<div class="actions">
  ${button('resume', skip || reset ? 'Go back' : game ? 'Resume' : 'Got it', 'primary')}
- ${skip ? button('finish', 'End turn', 'secondary') : reset ? button('setup', 'Leave game', 'secondary') : game ? button('reset', 'Leave game', 'secondary') : ''}</div>`
+ ${skip ? button('finish', 'End turn', 'secondary') : reset ? leave : game ? button('reset', 'Leave game', 'secondary') : ''}</div>`
   if (!modal.open) modal.showModal()
   modal.querySelector('button').focus()
 }
@@ -1717,6 +1740,15 @@ document.addEventListener('click', (e) => {
       break
     case 'resume':
       resume()
+      break
+    case 'menu':
+      if (game && game.phase !== 'end') show(offline ? 'reset' : 'menu')
+      else if (offline) setup()
+      else location.assign('./')
+      break
+    case 'room':
+      modal.close()
+      location.assign('./')
       break
     case 'setup':
       modal.close()

@@ -46,8 +46,9 @@ Enable reduced motion and check that the scene stays still after a resize.
 ## Play Santa’s Planet Grab
 
 Select the planet in the wreath or the ribbon below it. You can also press Tab and then Enter.
-Use the browser’s Back button to return to the room.
-The [standalone game](public/planet-grab.html) also runs offline without the room.
+Select **Main menu** in the top left to return to the room.
+During a game, select **Return to menu** to confirm or **Go back** to resume play.
+The [standalone game](public/planet-grab.html) runs offline. Its **Game setup** button returns to team selection.
 
 [planetLauncher.ts](src/planetLauncher.ts) places a native link over the 3D wreath.
 It projects the wreath’s centre and size onto the screen as the camera moves.
