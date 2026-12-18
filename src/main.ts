@@ -73,7 +73,7 @@ function resize() {
   renderer.setSize(w, h, false)
   camera.aspect = aspect
   // Fit the room width in portrait. Keep the wreath and the open book in view on wide screens.
-  const width = T.MathUtils.mapLinear(T.MathUtils.clamp(aspect, 0.55, 1.5), 0.55, 1.5, 10.58, 12.05)
+  const width = T.MathUtils.mapLinear(T.MathUtils.clamp(aspect, 0.55, 1.5), 0.55, 1.5, 12.3, 13.35)
   camera.fov = T.MathUtils.radToDeg(2 * Math.atan(Math.max(0.338, width / (2 * 12 * aspect))))
   camera.updateProjectionMatrix()
 }

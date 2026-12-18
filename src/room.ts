@@ -139,6 +139,61 @@ function rug(p: T.Group) {
     [0, 0.014, 4.01],
   ).rotation.x = -pi / 2
 }
+function winterPainting(root: T.Group) {
+  const frame = group(root, [-5.67, 4.42, -1.28])
+  frame.scale.setScalar(0.92)
+  box(frame, '#66361f', [1.48, 1.71, 0.13], [0, 0, 0], 0.034)
+  box(frame, brass, [1.41, 1.64, 0.07], [0, 0, 0.056], 0.017)
+  box(frame, '#ffe1af', [1.31, 1.54, 0.04], [0, 0, 0.081])
+  const map = texture(400, 480, (c) => {
+    const sky = c.createLinearGradient(0, 0, 0, 310)
+    sky.addColorStop(0, '#395879')
+    sky.addColorStop(0.55, '#db8880')
+    sky.addColorStop(1, '#ffd08c')
+    c.fillStyle = sky
+    c.fillRect(0, 0, 400, 480)
+    c.fillStyle = '#ffedb0'
+    c.beginPath()
+    c.arc(260, 163, 53, 0, 2 * pi)
+    c.fill()
+    function ridge(colour: string, heights: number[]) {
+      c.fillStyle = colour
+      c.beginPath()
+      c.moveTo(0, 480)
+      heights.forEach((y, i) => c.lineTo((400 * i) / (heights.length - 1), y))
+      c.lineTo(400, 480)
+      c.fill()
+    }
+    ridge('#ffe4ca', [179, 226, 123, 205, 244, 197, 221, 151, 184])
+    ridge('#666487', [199, 236, 170, 222, 263, 211, 254, 175, 205])
+    ridge('#364e68', [211, 251, 275, 263, 232])
+    ridge('#f6d7c4', [295, 319, 329, 302, 287])
+    ridge('#a3b1cb', [335, 344, 325, 309, 321])
+    ridge('#fcf0dc', [352, 375, 402, 381, 348])
+    function fir(x: number, y: number, height: number, colour: string) {
+      c.fillStyle = colour
+      c.fillRect(x - 3, y - height, 6, height)
+      for (let j = 0; j < 5; j++) {
+        const top = y - height + height * j * 0.145
+        const width = height * (0.071 + j * 0.027)
+        c.beginPath()
+        c.moveTo(x, top)
+        c.lineTo(x - width, top + height * 0.34)
+        c.lineTo(x + width, top + height * 0.34)
+        c.fill()
+      }
+    }
+    const rand = randomSource(74)
+    for (let i = 0; i < 18; i++) fir(i * 24, 319 - 26 * Math.cos(i / 2.8), 31 + rand() * 59, '#355562')
+    fir(55, 422, 287, '#183e43')
+    fir(119, 453, 207, '#235257')
+    fir(356, 439, 232, '#183e43')
+    c.fillStyle = '#fff6dbad'
+    for (let i = 0; i < 125; i++) c.fillRect(rand() * 400, rand() * 480, 3, 3)
+  })
+  mesh(frame, new T.PlaneGeometry(1.15, 1.38), new T.MeshBasicMaterial({ map }), [0, 0, 0.104])
+}
+
 function windowFrame(root: T.Group) {
   const p = group(root, [4.35, 3.24, -1.27])
   const walnut = '#6e3120'
@@ -208,6 +263,7 @@ export function room(root: T.Group, wall: T.Material) {
   }
   for (const y of [0.1, 1.13, 6.05, 6.27]) box(root, '#70331f', [26, 0.18, 0.36], [0, y, -1.18], 0.03)
   for (const x of [-6.52, -2.25, 2.25, 6.52]) box(root, '#56261a', [0.24, 6.1, 0.26], [x, 3, -1.2], 0.03)
+  winterPainting(root)
   windowFrame(root)
   rug(root)
   ceiling(root)

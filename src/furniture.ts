@@ -5,15 +5,105 @@ import {
   box,
   brass,
   cylinder,
+  glow,
   group,
   line,
   mesh,
   pi,
   place,
+  randomSource,
   shadow,
   texture,
 } from './model'
 import { candle, candlelight } from './festive'
+
+function bookcase(root: T.Group) {
+  const p = group(root, [-6.18, 0, -0.58])
+  const walnut = '#65301f'
+  const oak = '#a35b32'
+  shadow(p, [0, 0.02, 0], 2.9, 1.55)
+  box(p, '#371b1b', [1.83, 2.78, 0.1], [0, 1.48, -0.34])
+  for (const side of [-1, 1]) {
+    box(p, walnut, [0.13, 2.8, 0.78], [side * 0.87, 1.47, 0], 0.018)
+    box(p, oak, [0.052, 2.7, 0.045], [side * 0.87, 1.5, 0.393], 0.014)
+    const door = group(p, [side * 0.4, 0.6, 0.33])
+    box(door, walnut, [0.79, 0.86, 0.1], [0, 0, 0], 0.016)
+    box(door, oak, [0.67, 0.72, 0.06], [0, 0, 0.05], 0.018)
+    box(door, '#7b3922', [0.58, 0.63, 0.06], [0, 0, 0.063], 0.02)
+    ball(door, brass, 0.045, [-side * 0.29, 0.18, 0.13])
+  }
+  for (const y of [0.09, 2.87]) {
+    box(p, walnut, [2.02, 0.17, 0.89], [0, y, 0], 0.026)
+    box(p, oak, [2.08, 0.053, 0.93], [0, y + 0.067, 0], 0.015)
+  }
+  const rand = randomSource(25)
+  const covers = ['#286256', '#883433', '#b47c3f', '#344357', '#633045', '#456658']
+  for (const y of [1.04, 1.63, 2.22]) {
+    box(p, walnut, [1.65, 0.08, 0.77], [0, y, 0], 0.01)
+    box(p, oak, [1.64, 0.024, 0.04], [0, y + 0.02, 0.38])
+    for (let i = 0; i < 9; i++) {
+      const h = 0.35 + rand() * 0.15
+      const book = group(p, [-0.71 + i * 0.168, y + 0.04, 0.09 + 0.018 * Math.sin(i * 4)])
+      if (i === 8) book.rotation.z = -0.15
+      const cover = covers[Math.floor(rand() * covers.length)]
+      box(book, cover, [0.163, h, 0.42], [0, h / 2, 0], 0.014)
+      for (const band of [0.055, h - 0.08])
+        box(book, '#dca965', [0.14, 0.014, 0.012], [0, band, 0.211])
+    }
+  }
+}
+
+function readingLamp(root: T.Group) {
+  const p = group(root, [5.55, 0, 0.04])
+  shadow(p, [0, 0.02, 0], 1.3, 1.04)
+  cylinder(p, brass, 0.29, 0.36, 0.09, [0, 0.05, 0])
+  cylinder(p, brass, 0.038, 0.05, 2.79, [0, 1.46, 0])
+  for (const y of [0.17, 2.62, 3.65]) ball(p, brass, 0.076, [0, y, 0], [1, 1.5, 1])
+  const folds = 36
+  const shade = new T.CylinderGeometry(0.34, 0.59, 0.81, folds * 2, 1, true)
+  const vertices = shade.attributes.position
+  for (let i = 0; i < vertices.count; i++) {
+    const column = i % (folds * 2 + 1)
+    const pleat = column % 2 ? 0.94 : 1
+    vertices.setX(i, vertices.getX(i) * pleat)
+    vertices.setZ(i, vertices.getZ(i) * pleat)
+  }
+  const map = texture(64, 128, (c) => {
+    const light = c.createLinearGradient(0, 0, 0, 128)
+    light.addColorStop(0, '#cf7936')
+    light.addColorStop(0.64, '#fff1ab')
+    light.addColorStop(1, '#ffc565')
+    c.fillStyle = light
+    c.fillRect(0, 0, 64, 128)
+    c.fillStyle = '#a9491340'
+    c.fillRect(0, 0, 32, 128)
+  })
+  map.wrapS = T.RepeatWrapping
+  map.repeat.x = folds
+  const linen = new T.MeshBasicMaterial({ map, side: T.DoubleSide })
+  mesh(p, shade, linen, [0, 3.2, 0])
+  for (const [r, y] of [[0.33, 3.605], [0.576, 2.795]]) {
+    mesh(p, new T.TorusGeometry(r, 0.022, 8, 48), brass, [0, y, 0]).rotation.x = pi / 2
+  }
+  glow(p, [0, 2.95, 0.64], 2.65, '#ffac55', 0.39)
+  place(p, new T.PointLight(0xffb863, 4.4, 3.9), [-0.27, 2.72, 0.43])
+}
+
+function footstool(root: T.Group) {
+  const p = group(root, [4.01, 0, 2.59])
+  p.rotation.y = -0.47
+  shadow(p, [0, 0.024, 0], 2.02, 1.58)
+  for (const x of [-0.47, 0.47]) {
+    for (const z of [-0.31, 0.31]) {
+      cylinder(p, '#612e1e', 0.077, 0.048, 0.31, [x, 0.16, z])
+      cylinder(p, brass, 0.053, 0.05, 0.052, [x, 0.036, z])
+    }
+  }
+  box(p, '#612e1e', [1.19, 0.13, 0.84], [0, 0.29, 0], 0.044)
+  box(p, '#851728', [1.32, 0.32, 0.99], [0, 0.47, 0], 0.127)
+  box(p, '#c75f40', [1.325, 0.018, 0.995], [0, 0.47, 0], 0.009)
+  for (const x of [-0.28, 0.28]) ball(p, '#671926', 0.041, [x, 0.63, 0], [1, 0.37, 1])
+}
 
 function armchair(root: T.Group) {
   const p = group(root, [4.68, 0, 0.88])
@@ -101,6 +191,9 @@ function table(root: T.Group) {
   return { wicks: [wick], lamp }
 }
 export function furniture(root: T.Group) {
+  bookcase(root)
+  readingLamp(root)
+  footstool(root)
   armchair(root)
   const light = table(root)
   batch(root)
