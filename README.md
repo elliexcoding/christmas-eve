@@ -2,6 +2,8 @@
 
 A 3D Christmas room built with Three.js, TypeScript and Vite. The scene generates its models and textures locally.
 
+[Play Christmas Eve](https://elliexcoding.github.io/christmas-eve/)
+
 ![A candlelit fireplace, a Christmas tree and a snowy cottage](preview.png)
 
 ## Run locally
