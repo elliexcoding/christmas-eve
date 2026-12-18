@@ -17,7 +17,7 @@ import {
   texture,
   type Point,
 } from './model'
-import { candles, greenery, stockings } from './festive'
+import { candlelight, candles, greenery, stockings } from './festive'
 
 function masonry(root: T.Group) {
   const rand = randomSource(57)
@@ -199,9 +199,10 @@ export function hearth(root: T.Group) {
   )
   const lights = [-1.63, 1.63].map((x) => candles(fixed, x, 3.12, 0.04))
   batch(fixed)
+  const updateCandles = lights.map(candlelight)
   const animate = fire(root)
   return (t: number) => {
     animate(t)
-    lights.forEach((l, i) => (l.intensity = 2 + 0.16 * Math.sin(i + 7 * t) + 0.08 * Math.cos(4.3 * t)))
+    for (const update of updateCandles) update(t)
   }
 }

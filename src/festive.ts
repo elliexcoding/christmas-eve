@@ -42,9 +42,47 @@ export function candle(p: T.Group, x: number, y: number, z: number, h: number, r
     )
   }
   cylinder(b, '#3f231a', 0.009, 0.009, 0.09, [0, h + 0.083, 0])
-  ball(b, bulb, 0.046, [0, h + 0.2, 0], [0.87, 2.32, 0.87]).rotation.z = -0.1
-  glow(b, [0, h + 0.18, 0.037], 1.15, '#ff8b1e', 0.88)
+  return group(b, [0, h + 0.102, 0])
 }
+
+const flameShape = new T.LatheGeometry(
+  [
+    new T.Vector2(0, 0),
+    new T.Vector2(0.029, 0.017),
+    new T.Vector2(0.042, 0.05),
+    new T.Vector2(0.038, 0.09),
+    new T.Vector2(0.022, 0.14),
+    new T.Vector2(0, 0.215),
+  ],
+  12,
+)
+
+// Attach the moving flames after batching the wax and holders.
+export function candlelight({ wicks, lamp }: { wicks: T.Group[]; lamp: T.PointLight }) {
+  const intensity = lamp.intensity
+  const flames = wicks.map((wick, i) => {
+    const flame = mesh(wick, flameShape, bulb, [0, 0, 0])
+    const halo = glow(wick, [0, 0.083, 0.037], 1.15, '#ff8b1e', 0.88)
+    const phase = lamp.position.x * 2.5 + i * 2.4
+    return { flame, halo, phase }
+  })
+  return (t: number) => {
+    let total = 0
+    for (const { flame, halo, phase } of flames) {
+      const flicker =
+        0.5 * Math.sin(t * 6.1 + phase) +
+        0.32 * Math.sin(t * 11.7 + phase * 2.3) +
+        0.18 * Math.sin(t * 19.3 + phase * 0.7)
+      flame.scale.y = 1 + 0.21 * flicker
+      flame.rotation.z = 0.16 * Math.sin(t * 4.3 + phase) + 0.08 * Math.sin(t * 9.1 + phase * 3)
+      halo.material.opacity = 0.84 + 0.15 * flicker
+      halo.scale.setScalar(1.15 + 0.12 * flicker)
+      total += flicker
+    }
+    lamp.intensity = intensity * (1 + 0.22 * total / flames.length)
+  }
+}
+
 export function bow(p: T.Group, at: Point, size: number) {
   const b = group(p, at)
   b.scale.setScalar(size)
@@ -155,8 +193,11 @@ export function stockings(root: T.Group) {
   }
 }
 export function candles(p: T.Group, x: number, y: number, z: number) {
-  candle(p, x - 0.21, y, z, 0.46, 0.109)
-  candle(p, x + 0.066, y, z - 0.04, 0.66, 0.12)
-  candle(p, x + 0.24, y, z + 0.112, 0.29, 0.089)
-  return place(p, new T.PointLight(0xff9e40, 1.95, 2.65), [x, y + 0.8, z + 0.14])
+  const wicks = [
+    candle(p, x - 0.21, y, z, 0.46, 0.109),
+    candle(p, x + 0.066, y, z - 0.04, 0.66, 0.12),
+    candle(p, x + 0.24, y, z + 0.112, 0.29, 0.089),
+  ]
+  const lamp = place(p, new T.PointLight(0xff9e40, 1.95, 2.65), [x, y + 0.8, z + 0.14])
+  return { wicks, lamp }
 }

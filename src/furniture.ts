@@ -13,7 +13,7 @@ import {
   shadow,
   texture,
 } from './model'
-import { candle } from './festive'
+import { candle, candlelight } from './festive'
 
 function armchair(root: T.Group) {
   const p = group(root, [4.68, 0, 0.88])
@@ -96,11 +96,13 @@ function table(root: T.Group) {
       [Math.cos(i * 2.09) * 0.068, 0.319, Math.sin(i * 2.09) * 0.068],
       0.023,
     ).rotation.y = i
-  candle(p, -0.237, 0.963, -0.069, 0.302, 0.117)
-  place(p, new T.PointLight(0xffad54, 0.95, 2.25), [-0.237, 1.52, -0.069])
+  const wick = candle(p, -0.237, 0.963, -0.069, 0.302, 0.117)
+  const lamp = place(p, new T.PointLight(0xffad54, 0.95, 2.25), [-0.237, 1.52, -0.069])
+  return { wicks: [wick], lamp }
 }
 export function furniture(root: T.Group) {
   armchair(root)
-  table(root)
+  const light = table(root)
   batch(root)
+  return candlelight(light)
 }
