@@ -8,18 +8,18 @@ A 3D Christmas room built with Three.js, TypeScript and Vite. The scene generate
 
 ## Run locally
 
-Use Node.js 24 and a browser with WebGL 2. Run these commands in the project directory.
+Use Node.js 24, pnpm and a browser with WebGL 2. Run these commands in the project directory.
 
 ```sh
-npm ci
-npm run dev
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
 
 Open the address that Vite prints. Move the pointer to change the viewpoint slightly.
 The system setting for reduced motion stops the animation and camera movement.
 
-Run `npm run build` to check the types and build the site in `dist/`.
-Run `npm run preview` to serve that build locally.
+Run `pnpm run build` to check the types and build the site in `dist/`.
+Run `pnpm run preview` to serve that build locally.
 
 ## Switch the room theme
 
