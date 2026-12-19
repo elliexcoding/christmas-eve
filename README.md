@@ -96,7 +96,7 @@ Select the elf or the green label below the fireplace. Choose a level.
 On small screens, the game increases the elf’s size to keep his face visible.
 Look for the elf together and select him when you find him.
 Use **Hint** for a clue. Select **Show me** to mark his location.
-Select **Hide again** for another round. Select **End game** or press Escape to return to the room.
+When you find him, he hides again after a two-second countdown. Select **End game** or press Escape to return to the room.
 Use Tab and Enter to play with a keyboard. There is no time limit or score.
 
 [Hiding places](src/hidingPlaces.ts) specify the eye positions for each level, the tilt and the clue.

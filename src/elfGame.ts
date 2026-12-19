@@ -3,6 +3,7 @@ import { createElf } from './elf'
 import { elfScale, hidingPlaces, type Difficulty, type HidingPlace } from './hidingPlaces'
 
 const hintDelaySeconds = 15
+const hideAgainDelaySeconds = 2
 const styles = ['ribbon', 'right', 'left'] as const
 
 function animateWrap(
@@ -62,6 +63,7 @@ export function elfGame(scene: T.Scene, planet: HTMLAnchorElement, redraw: () =>
   const places = { easy: hidingPlaces('easy'), hard: hidingPlaces('hard') }
   let difficulty: Difficulty = 'easy'
   let hintTimer: number | undefined
+  let hideAgainTimer: number | undefined
 
   const home: HidingPlace = { eyes: [0, 0.62, 1.81], size: 1.05, tilt: -0.08, hint: '', greenHat: false }
   let place = home
@@ -104,6 +106,17 @@ export function elfGame(scene: T.Scene, planet: HTMLAnchorElement, redraw: () =>
     tick()
   }
 
+  function hideAfterCountdown() {
+    const deadline = performance.now() + hideAgainDelaySeconds * 1000
+    function tick() {
+      const remaining = deadline - performance.now()
+      if (remaining <= 0) return hide()
+      message.textContent = `You found me! Hiding again in ${Math.ceil(remaining / 1000)}…`
+      hideAgainTimer = window.setTimeout(tick, Math.min(1000, remaining))
+    }
+    tick()
+  }
+
   function hide() {
     if (wipe) return
     menu.inert = true
@@ -137,6 +150,7 @@ export function elfGame(scene: T.Scene, planet: HTMLAnchorElement, redraw: () =>
   function finish() {
     removeWrap()
     window.clearTimeout(hintTimer)
+    window.clearTimeout(hideAgainTimer)
     position(home)
     start.focus({ preventScroll: true })
   }
@@ -155,7 +169,6 @@ export function elfGame(scene: T.Scene, planet: HTMLAnchorElement, redraw: () =>
     if (event.key === 'Escape' && (wipe || place !== home)) finish()
   })
   action.onclick = () => {
-    if (phase === 'found') return hide()
     if (phase === 'search') {
       phase = 'hint'
       message.textContent = place.hint
@@ -173,10 +186,10 @@ export function elfGame(scene: T.Scene, planet: HTMLAnchorElement, redraw: () =>
     redraw()
     target.classList.add('marked')
     target.disabled = true
-    message.textContent = 'You found me!'
-    action.hidden = false
-    enableAction('Hide again')
-    action.focus({ preventScroll: true })
+    window.clearTimeout(hintTimer)
+    action.hidden = true
+    controls.focus({ preventScroll: true })
+    hideAfterCountdown()
   }
   position(home)
 
